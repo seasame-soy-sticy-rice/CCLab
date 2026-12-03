@@ -3,24 +3,24 @@ let laptopOn = false;
 let laptopDetail = false;
 let windowOpen = false;
 let windowProgress = 0;
-let breezeParticles = [];
 let dogPetUntil = 0;
-let sceneZoom = 1.0;
-const MIN_ZOOM = 1.0;
-const MAX_ZOOM = 1.35;
 let dogState = "resting";
 let dogStateUntil = 0;
 let dogNextBlinkFrame = 0;
 let dogBlinkUntil = 0;
 let dogHearts = [];
+let sceneZoom = 1.0;
+const MIN_ZOOM = 1.0;
+const MAX_ZOOM = 1.35;
 const W = 480;
 const H = 320;
 
 function setup() {
-  createCanvas(1200, 700);
+  createCanvas(1000, 600);
   noSmooth();
   room = createGraphics(W, H);
   room.noSmooth();
+  memoryScene.setup();
 }
 
 
@@ -37,34 +37,29 @@ function draw() {
   drawDogFeedback();
   if (laptopDetail) {
     drawLaptopDetail();
-  };
+  }
   let displayW = width * sceneZoom;
   let displayH = height * sceneZoom;
-  image(room, (width - displayW) / 2, (height - displayH) / 2, displayW, displayH);
+  let sceneToShow = memoryScene.isActive() ? memoryScene.draw(room) : room;
+  image(sceneToShow, (width - displayW) / 2, (height - displayH) / 2, displayW, displayH);
 }
 
 
 
+
 function drawRoom() {
-  //wall
   room.background("#d9a99e");
   room.noStroke();
-  //left wall
   room.fill("#d9aaa1");
   room.rect(0, 0, 310, 225);
-  //right wall
   room.fill("#e8bdb0");
   room.rect(310, 0, 170, 225);
-  //corner shadow
   room.fill("#bd8e8a");
   room.rect(306, 0, 5, 225);
-  //lines
   room.fill("#e8beb0");
   room.rect(0, 220, 480, 5);
-  // floor
   room.fill("#a8755d");
   room.rect(0, 225, 480, 95);
-  // wooden floor
   room.fill("#bd8b6d");
   for (let x = 0; x < 480; x += 65) {
     room.rect(x, 228, 1, 92);
@@ -73,6 +68,7 @@ function drawRoom() {
   room.fill("#956750");
   room.rect(0, 225, 480, 3);
 }
+
 
 
 
@@ -112,7 +108,6 @@ function drawWindowState() {
 }
 
 
-
 function drawBreeze() {
   let strength = windowProgress;
   if (strength < 0.02) {
@@ -123,8 +118,7 @@ function drawBreeze() {
   let breezeStrength = 100 * strength;
   room.stroke(235, 244, 235, breezeStrength);
   room.strokeWeight(1.5);
-  room.bezier(335, 105, 305 + sin(frameCount * 0.025) * 8, 95,
-    285, 125 + sin(frameCount * 0.035) * 10, 245, 115 + sin(frameCount * 0.025) * 7);
+  room.bezier(335, 105, 305 + sin(frameCount * 0.025) * 8, 95, 285, 125 + sin(frameCount * 0.035) * 10, 245, 115 + sin(frameCount * 0.025) * 7);
   room.stroke(220, 235, 235, breezeStrength * 0.8);
   room.bezier(340, 125, 315, 145 + sin(frameCount * 0.03) * 7, 285, 135 + sin(frameCount * 0.025) * 8, 265, 150 + sin(frameCount * 0.03) * 6);
   room.stroke(255, 235, 220, breezeStrength * 0.65);
@@ -159,12 +153,14 @@ function drawDesk() {
 
 
 
+
 function drawDeskObjects() {
   drawLamp(43, 143);
   drawCup(88, 145);
   drawLaptop(155, 145);
   drawBanana(250, 145);
 }
+
 
 
 
@@ -195,6 +191,7 @@ function drawCup(x, y) {
 
 
 
+
 function drawLaptop(x, y) {
   room.fill("#554d68");
   room.rect(x, y - 68, 77, 61);
@@ -215,6 +212,7 @@ function drawLaptop(x, y) {
 
 
 
+
 function drawBanana(x, y) {
   room.fill("#f0cf53");
   room.beginShape();
@@ -232,6 +230,8 @@ function drawBanana(x, y) {
   room.fill("#70513c");
   room.rect(x + 1, y - 5, 4, 4);
 }
+
+
 
 
 
@@ -266,10 +266,8 @@ function drawDog() {
   room.translate(315, 258 + breathing);
   room.noStroke();
   room.rectMode(CORNER);
-  //shadow
   room.fill(65, 44, 42, 45);
   room.rect(-52, 24, 108, 7);
-  //tail
   room.push();
   room.translate(39, -12);
   room.rotate(tailWag);
@@ -279,7 +277,6 @@ function drawDog() {
   room.fill("#eee7df");
   room.rect(19, -3, 6, 8);
   room.pop();
-  //body
   room.fill("#29272c");
   room.rect(-14, -27, 60, 34);
   room.rect(-7, -32, 46, 8);
@@ -361,15 +358,16 @@ function drawDog() {
   room.pop();
 
   if (sleeping) {
-    let ZforSleep = sin(frameCount * 0.04) * 2;
+    let sleepZ = sin(frameCount * 0.04) * 2;
     room.fill("#e4d9e5");
     room.textSize(9);
     room.textFont("monospace");
-    room.text("z", -69, -52 - ZforSleep);
-    room.text("Z", -78, -62 - ZforSleep);
+    room.text("z", -69, -52 - sleepZ);
+    room.text("Z", -78, -62 - sleepZ);
   }
   room.pop();
 }
+
 
 
 
@@ -397,6 +395,7 @@ function updateDogIdleState() {
     dogStateUntil = frameCount + random(360, 600);
   }
 }
+
 
 
 
@@ -438,7 +437,16 @@ function drawDogFeedback() {
 
 
 
+
 function keyPressed() {
+  if (key === "m" || key === "M") {
+    memoryScene.start();
+    return false;
+  }
+  if (key === "1") {
+    memoryScene.stop();
+    return false;
+  }
   console.log("Key pressed:", key, "KeyCode:", keyCode);
   console.log("Laptop detail state:", laptopDetail);
   if (keyCode === 27) {
@@ -453,6 +461,7 @@ function keyPressed() {
 
 
 
+
 function getRoomMousePosition() {
   let centerX = width / 2;
   let centerY = height / 2;
@@ -461,7 +470,7 @@ function getRoomMousePosition() {
   return {
     x: (originalX / width) * W,
     y: (originalY / height) * H
-  };
+  }
 }
 
 
@@ -478,6 +487,7 @@ function drawLaptopStatus() {
   room.rect(162, 84, 63, 47);
   room.pop();
 }
+
 
 
 
@@ -562,16 +572,19 @@ function drawLaptopDetail() {
 
 
 
+
+
 function mousePressed() {
-  if (laptopDetail) {
+  if (memoryScene.isActive() || laptopDetail) {
     return;
   }
   let pos = getRoomMousePosition();
   let x = pos.x;
   let y = pos.y;
-  //pet dgo
+  // Pet puppy
   if (pos.x > 250 && pos.x < 370 && pos.y > 205 && pos.y < 300) {
     dogPetUntil = frameCount + 90;
+    memoryScene.recordAction("dog");
     let heartCount = floor(random(1, 4));
     for (let i = 0; i < heartCount; i++) {
       dogHearts.push({
@@ -584,22 +597,25 @@ function mousePressed() {
       });
     }
   }
-  //open laptop
+  // Open laptop
   if (x > 155 && x < 232 && y > 77 && y < 139) {
     laptopOn = true;
+    memoryScene.recordAction("laptop");
     return;
   }
-  //open/close window
+  // Open & close window
   if (x > 320 && x < 452 && y > 24 && y < 165) {
     windowOpen = !windowOpen;
+    memoryScene.recordAction("window");
     return;
   }
 }
 
 
 
+
 function doubleClicked() {
-  if (laptopDetail) {
+  if (memoryScene.isActive() || laptopDetail) {
     return;
   }
   let pos = getRoomMousePosition();
@@ -610,3 +626,95 @@ function doubleClicked() {
     console.log("Laptop detail opened:", laptopDetail);
   }
 }
+
+
+
+// SCENE 2: MEMORY //
+
+const memoryScene = (() => {
+  let buffer;
+  let active = false;
+  let startFrame = 0;
+  let dogInteractions = 0;
+  let laptopInteractions = 0;
+  let windowInteractions = 0;
+
+
+  function setup() {
+    buffer = createGraphics(W, H);
+    buffer.noSmooth();
+    buffer.background("#241e2b");
+  }
+
+
+  function start() {
+    active = true;
+    startFrame = frameCount;
+    buffer.background("#241e2b");
+  }
+
+
+  function stop() {
+    active = false;
+  }
+
+  function isActive() {
+    return active;
+  }
+
+
+  function recordAction(action) {
+    if (action === "dog") {
+      dogInteractions++;
+    } else if (action === "laptop") {
+      laptopInteractions++;
+    } else if (action === "window") {
+      windowInteractions++;
+    }
+  }
+
+
+
+  function draw(source) {
+    let timeInScene = frameCount - startFrame;
+    let gridSize = floor(map(min(timeInScene, 240), 0, 240, 5, 18));
+    buffer.noStroke();
+    buffer.fill(20, 14);
+    buffer.rect(0, 0, W, H);
+    //laptop
+    let glitchInterval = laptopInteractions > 0 ? 90 : 180;
+    let glitchOn = frameCount % glitchInterval < 4;
+    let glitchRow = floor(noise(floor(frameCount / glitchInterval) + 20) * H);
+    let glitchShift = glitchOn ? (floor(noise(frameCount * 0.1) * 3) - 1) * (12 + laptopInteractions * 4) : 0;
+    // window
+    let driftAmount = min(windowInteractions * 2, 12);
+    let dogColorBoost = min(dogInteractions * 12, 60);
+    for (let y = 0; y < H; y += gridSize) {
+      for (let x = 0; x < W; x += gridSize) {
+        let sampleX = x + floor(sin(y * 0.04 + frameCount * random(-100, 100)) * driftAmount);
+        if (glitchOn && abs(y - glitchRow) < gridSize * 2) {
+          sampleX += glitchShift;
+        }
+        sampleX = constrain(sampleX, 0, W - 1);
+        let sampleY = min(y + floor(gridSize / 2), H - 1);
+        let pickedColor = source.get(sampleX, sampleY);
+        let r = pickedColor[0];
+        let g = pickedColor[1];
+        let b = pickedColor[2];
+        let isWarm = r > b + 20;
+        // Warm colours brighter, cool colours fade
+        if (isWarm) {
+          buffer.fill(r * random(1, 1.1), g * random(1, 1.1), b * random(1, 1.21), min(100 + dogColorBoost, 255));
+          buffer.rect(x, y, gridSize, gridSize);
+        } else if ((floor(x / gridSize) + floor(y / gridSize) + frameCount) % 3 !== 0) {
+          buffer.fill(r * random(0.65, 0.7), g * random(0.6, 0.65), b * random(0.55, 0.7), random(60, 95));
+          buffer.rect(x, y, gridSize, gridSize);
+        }
+      }
+    }
+
+    return buffer;
+  }
+
+  return { setup, start, stop, isActive, recordAction, draw };
+})();
