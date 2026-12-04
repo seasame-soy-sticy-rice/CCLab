@@ -767,6 +767,7 @@ const memoryScene = (() => {
     return 0;
   }
 
+
   function drawRottenBanana(target, amount) {
     let x = 250;
     let y = 145;
@@ -828,6 +829,7 @@ const memoryScene = (() => {
       }
     }
   }
+
 
 
   function drawMemoryFeedback(stage) {
@@ -940,6 +942,8 @@ const memoryScene = (() => {
 
     return buffer;
   }
+
+
 
   function drawPartialGlitch(source, displayX, displayY, displayW, displayH) {
     let stage = getStage();
