@@ -975,7 +975,7 @@ const memoryScene = (() => {
       buffer.fill("#615652");
       buffer.textAlign(CENTER, CENTER);
       buffer.textSize(6);
-      buffer.text("CLICK CUP", 102, 160);
+      buffer.text("CLICK CUP", 102, 140);
       buffer.pop();
     }
 
