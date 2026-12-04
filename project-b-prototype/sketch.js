@@ -618,9 +618,7 @@ function mousePressed() {
   let y = pos.y;
 
   if (memoryScene.isActive()) {
-    if (x > 155 && x < 325 && y > 296 && y < 320) {
-      memoryScene.stop();
-    } else if (x > 250 && x < 370 && y > 205 && y < 300) {
+    if (x > 250 && x < 370 && y > 205 && y < 300) {
       memoryScene.recordAction("dog");
     } else if (x > 245 && x < 290 && y > 125 && y < 153) {
       memoryScene.recordAction("banana");
@@ -744,11 +742,6 @@ const memoryScene = (() => {
     buffer.background("#241e2b");
   }
 
-
-  function stop() {
-    active = false;
-    windowOpen = false;
-  }
 
   function isActive() {
     return active;
@@ -975,7 +968,7 @@ const memoryScene = (() => {
       buffer.fill("#615652");
       buffer.textAlign(CENTER, CENTER);
       buffer.textSize(6);
-      buffer.text("CLICK CUP", 102, 140);
+      buffer.text("CLICK CUP", 102, 160);
       buffer.pop();
     }
 
@@ -1083,16 +1076,6 @@ const memoryScene = (() => {
 
     drawMemoryFeedback(stage);
 
-    buffer.push();
-    buffer.noStroke();
-    buffer.fill(25, 220);
-    buffer.rect(155, 299, 170, 17);
-    buffer.fill("#f7e9dc");
-    buffer.textAlign(CENTER, CENTER);
-    buffer.textSize(8);
-    buffer.text("CLICK TO RETURN", 240, 307);
-    buffer.pop();
-
     return buffer;
   }
 
@@ -1153,7 +1136,6 @@ const memoryScene = (() => {
   return {
     setup,
     start,
-    stop,
     isActive,
     getStage,
     isLampLit,
