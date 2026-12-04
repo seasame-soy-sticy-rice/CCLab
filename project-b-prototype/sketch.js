@@ -43,8 +43,8 @@ function draw() {
   let sceneToShow = memoryScene.isActive() ? memoryScene.draw(room) : room;
   image(sceneToShow, displayX, displayY, displayW, displayH);
 
-  if (!memoryScene.isActive()) {
-    memoryScene.drawPartialGlitch(room, displayX, displayY, displayW, displayH);
+  if (memoryScene.isActive()) {
+    memoryScene.drawPartialGlitch(sceneToShow, displayX, displayY, displayW, displayH);
   }
 }
 
@@ -405,37 +405,6 @@ function drawDogFeedback() {
   }
 }
 
-function drawLaptopError() {
-  room.noStroke();
-  room.fill("#f5e9df");
-  room.rect(48, 53, 384, 232);
-
-  room.textFont("monospace");
-  room.textAlign(CENTER, CENTER);
-  room.fill("#df8191");
-  room.textSize(28);
-  room.text("404", 237, 126);
-  room.fill("#74b9c4");
-  room.text("404", 243, 126);
-  room.fill("#493d50");
-  room.text("404", 240, 126);
-
-  room.fill("#493d50");
-  room.textSize(9);
-  room.text("NO INTERNET CONNECTION", 240, 163);
-  room.textSize(8);
-  room.text("THIS MEMORY COULD NOT LOAD", 240, 183);
-
-  if (frameCount % 36 < 3) {
-    room.fill(223, 129, 145, 150);
-    room.rect(48, 204, 384, 4);
-    room.fill(116, 185, 196, 130);
-    room.rect(75, 229, 330, 3);
-  }
-
-  room.textAlign(LEFT, BASELINE);
-}
-
 function mouseMoved() {
   if (memoryScene.isActive() || laptopDetail) {
     memoryScene.updateWindowHover(false);
@@ -501,7 +470,7 @@ function drawLaptopDetail() {
   room.rect(48, 53, 384, 20);
   room.fill("#8c7c85");
   room.textSize(8);
-  room.text("https://brain.exe/404", 58, 66);
+  room.text("https://brain.exe/home", 58, 66);
   room.fill("#f5e9df");
   room.rect(48, 83, 230, 155);
   room.fill("#796779");
@@ -554,9 +523,6 @@ function drawLaptopDetail() {
   room.text("CLICK TO ENTER MEMORY", 240, 309);
   room.textAlign(LEFT, BASELINE);
 
-  if (memoryScene.isLaptopOffline()) {
-    drawLaptopError();
-  }
 
   room.pop();
 }
@@ -586,8 +552,8 @@ function mousePressed() {
   // Click the dog to play with it.
   if (x > 250 && x < 370 && y > 205 && y < 300) {
     dogPetUntil = frameCount + 90;
-    let dogClickCount = memoryScene.recordAction("dog");
-    let dogResponse = dogClickCount >= 2 ? "?" : "♥";
+    memoryScene.recordAction("dog");
+    let dogResponse = "♥";
     let heartCount = floor(random(1, 4));
     for (let i = 0; i < heartCount; i++) {
       dogHearts.push({
@@ -788,6 +754,37 @@ const memoryScene = (() => {
           buffer.rect(x, y, gridSize, gridSize);
         }
       }
+    }
+
+    // The dog's familiar heart response becomes a question in Memory.
+    if (dogInteractions > 0) {
+      let questionJitter = frameCount % 24 < 3 ? random(-2, 2) : 0;
+      buffer.push();
+      buffer.noStroke();
+      buffer.fill("#f0d8ce");
+      buffer.textAlign(CENTER, CENTER);
+      buffer.textSize(12);
+      buffer.text("?", 292 + questionJitter, 199);
+      buffer.text("?", 340 - questionJitter, 208);
+      buffer.pop();
+    }
+
+    // The laptop only shows an error after the viewer enters Memory.
+    if (isLaptopOffline()) {
+      let errorShift = frameCount % 36 < 3 ? random(-3, 3) : 0;
+      buffer.push();
+      buffer.noStroke();
+      buffer.fill("#241e2b");
+      buffer.rect(158, 81, 72, 50);
+      buffer.fill("#df8191");
+      buffer.textAlign(CENTER, CENTER);
+      buffer.textFont("monospace");
+      buffer.textSize(11);
+      buffer.text("404", 194 + errorShift, 101);
+      buffer.fill("#74b9c4");
+      buffer.textSize(5);
+      buffer.text("OFFLINE", 194 - errorShift, 117);
+      buffer.pop();
     }
 
     buffer.push();
