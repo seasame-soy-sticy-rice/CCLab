@@ -406,7 +406,7 @@ function drawDogFeedback() {
 }
 
 function mouseMoved() {
-  if (memoryScene.isActive() || laptopDetail) {
+  if (laptopDetail) {
     memoryScene.updateWindowHover(false);
     return;
   }
@@ -535,6 +535,10 @@ function mousePressed() {
   if (memoryScene.isActive()) {
     if (x > 155 && x < 325 && y > 296 && y < 320) {
       memoryScene.stop();
+    } else if (x > 250 && x < 370 && y > 205 && y < 300) {
+      memoryScene.recordAction("dog");
+    } else if (x > 155 && x < 232 && y > 77 && y < 139) {
+      memoryScene.recordAction("laptop");
     }
     return;
   }
@@ -603,6 +607,9 @@ const memoryScene = (() => {
   let laptopInteractions = 0;
   let windowInteractions = 0;
   let windowWasHovered = false;
+  let questionUntil = 0;
+  let laptopOffline = false;
+  let windowBlockedUntil = 0;
 
   function setup() {
     buffer = createGraphics(W, H);
@@ -613,179 +620,155 @@ const memoryScene = (() => {
   function start() {
     active = true;
     startFrame = frameCount;
+    windowOpen = false;
+    questionUntil = 0;
+    laptopOffline = false;
+    windowBlockedUntil = 0;
     buffer.background("#241e2b");
   }
 
   function stop() {
     active = false;
+    windowOpen = false;
   }
 
   function isActive() {
     return active;
   }
 
-  function isLaptopOffline() {
-    return laptopInteractions >= 3;
-  }
-
-  function drawPartialGlitch(source, displayX, displayY, displayW, displayH) {
-    let interactionCount = dogInteractions + laptopInteractions + windowInteractions;
-    if (interactionCount === 0) {
-      return;
-    }
-
-    let glitchInterval = max(20, 54 - interactionCount * 3);
-    let glitchOn = frameCount % glitchInterval < 3;
-    if (!glitchOn) {
-      return;
-    }
-
-    let glitchCycle = floor(frameCount / glitchInterval);
-    let stripeY = floor(noise(glitchCycle * 4 + 7) * H);
-    let stripeHeight = 4 + floor(noise(glitchCycle * 8 + 4) * 5);
-    let maxShift = min(2 + interactionCount * 2, 14);
-    let shift = floor(noise(glitchCycle * 9 + 13) * maxShift * 2) - maxShift;
-    let scaleX = displayW / W;
-    let scaleY = displayH / H;
-
-    push();
-    noStroke();
-    tint(255, 65, 90, 115);
-    image(
-      source,
-      displayX + shift * scaleX,
-      displayY + stripeY * scaleY,
-      displayW,
-      stripeHeight * scaleY,
-      0,
-      stripeY,
-      W,
-      stripeHeight
-    );
-    tint(60, 210, 255, 90);
-    image(
-      source,
-      displayX - shift * scaleX,
-      displayY + stripeY * scaleY,
-      displayW,
-      stripeHeight * scaleY,
-      0,
-      stripeY,
-      W,
-      stripeHeight
-    );
-    pop();
+  function getStage() {
+    let timeInMemory = frameCount - startFrame;
+    if (timeInMemory < 360) return 0; // Explore the room with subtle glitches.
+    if (timeInMemory < 600) return 1; // Glitches become more frequent and colorful.
+    if (timeInMemory < 840) return 2; // Interacted areas become pixelated.
+    return 3; // The whole room breaks into pixels.
   }
 
   function updateWindowHover(isHovered) {
-    windowOpen = isHovered;
     if (isHovered && !windowWasHovered) {
       windowInteractions++;
+      if (active) {
+        windowBlockedUntil = frameCount + 120;
+      }
     }
+
+    if (active) {
+      // The window no longer opens in Memory.
+      windowOpen = false;
+    } else {
+      windowOpen = isHovered;
+    }
+
     windowWasHovered = isHovered;
   }
 
   function recordAction(action) {
     if (action === "dog") {
       dogInteractions++;
+      if (active) {
+        questionUntil = frameCount + 150;
+      }
       return dogInteractions;
-    } else if (action === "laptop") {
+    }
+
+    if (action === "laptop") {
       laptopInteractions++;
+      if (active) {
+        laptopOffline = true;
+      }
       return laptopInteractions;
-    } else if (action === "window") {
+    }
+
+    if (action === "window") {
       windowInteractions++;
+      if (active) {
+        windowBlockedUntil = frameCount + 120;
+      }
       return windowInteractions;
     }
+
     return 0;
   }
 
-  function draw(source) {
-    let timeInScene = frameCount - startFrame;
-    let gridSize = floor(map(min(timeInScene, 240), 0, 240, 5, 18));
-
-    // Leave a faint layer of the previous frame to create a memory trail.
+  function drawPixelatedRegion(source, x, y, regionW, regionH, gridSize) {
     buffer.noStroke();
-    buffer.fill(20, 14);
-    buffer.rect(0, 0, W, H);
-
-    // Laptop interactions make the glitch happen more often.
-    let glitchInterval = laptopInteractions > 0 ? 90 : 180;
-    let glitchOn = frameCount % glitchInterval < 4;
-    let glitchRow = floor(noise(floor(frameCount / glitchInterval) + 20) * H);
-    let glitchShift = glitchOn ? (floor(noise(frameCount * 0.1) * 3) - 1) * (12 + laptopInteractions * 4) : 0;
-
-    // Opening the window makes the memory drift sideways.
-    let driftAmount = min(windowInteractions * 2, 12);
-    let dogColorBoost = min(dogInteractions * 12, 60);
-
-    for (let y = 0; y < H; y += gridSize) {
-      for (let x = 0; x < W; x += gridSize) {
-        let sampleX = x + floor(sin(y * 0.04 + frameCount * random(-100, 100)) * driftAmount);
-
-        // Shift a few rows briefly for a datamosh-like glitch flash.
-        if (glitchOn && abs(y - glitchRow) < gridSize * 2) {
-          sampleX += glitchShift;
-        }
-
-        sampleX = constrain(sampleX, 0, W - 1);
-        let sampleY = min(y + floor(gridSize / 2), H - 1);
-        let pickedColor = source.get(sampleX, sampleY);
-        let r = pickedColor[0];
-        let g = pickedColor[1];
-        let b = pickedColor[2];
-        let isWarm = r > b + 20;
-
-        // Warm colors stay brighter; cool colors fade into the background.
-        if (isWarm) {
-          buffer.fill(
-            r * random(1, 1.1),
-            g * random(1, 1.1),
-            b * random(1, 1.21),
-            min(100 + dogColorBoost, 255)
-          );
-          buffer.rect(x, y, gridSize, gridSize);
-        } else if ((floor(x / gridSize) + floor(y / gridSize) + frameCount) % 3 !== 0) {
-          buffer.fill(
-            r * random(0.65, 0.7),
-            g * random(0.6, 0.65),
-            b * random(0.55, 0.7),
-            random(60, 95)
-          );
-          buffer.rect(x, y, gridSize, gridSize);
-        }
+    for (let py = y; py < y + regionH; py += gridSize) {
+      for (let px = x; px < x + regionW; px += gridSize) {
+        let sampleX = min(px + floor(gridSize / 2), W - 1);
+        let sampleY = min(py + floor(gridSize / 2), H - 1);
+        buffer.fill(source.get(sampleX, sampleY));
+        buffer.rect(px, py, gridSize, gridSize);
       }
     }
+  }
 
-    // The dog's familiar heart response becomes a question in Memory.
-    if (dogInteractions > 0) {
-      let questionJitter = frameCount % 24 < 3 ? random(-2, 2) : 0;
+  function drawMemoryFeedback(stage) {
+    if (frameCount < questionUntil) {
       buffer.push();
       buffer.noStroke();
       buffer.fill("#f0d8ce");
       buffer.textAlign(CENTER, CENTER);
-      buffer.textSize(12);
-      buffer.text("?", 292 + questionJitter, 199);
-      buffer.text("?", 340 - questionJitter, 208);
+      buffer.textSize(14);
+      let jitter = stage > 0 && frameCount % 18 < 3 ? random(-3, 3) : 0;
+      buffer.text("?", 292 + jitter, 199);
+      buffer.text("?", 340 - jitter, 208);
       buffer.pop();
     }
 
-    // The laptop only shows an error after the viewer enters Memory.
-    if (isLaptopOffline()) {
-      let errorShift = frameCount % 36 < 3 ? random(-3, 3) : 0;
+    if (laptopOffline) {
       buffer.push();
       buffer.noStroke();
       buffer.fill("#241e2b");
       buffer.rect(158, 81, 72, 50);
-      buffer.fill("#df8191");
       buffer.textAlign(CENTER, CENTER);
       buffer.textFont("monospace");
+      buffer.fill("#df8191");
       buffer.textSize(11);
-      buffer.text("404", 194 + errorShift, 101);
+      let shift = stage > 0 && frameCount % 24 < 3 ? random(-3, 3) : 0;
+      buffer.text("404", 194 + shift, 101);
       buffer.fill("#74b9c4");
       buffer.textSize(5);
-      buffer.text("OFFLINE", 194 - errorShift, 117);
+      buffer.text("NO INTERNET", 194 - shift, 117);
       buffer.pop();
     }
+
+    if (frameCount < windowBlockedUntil) {
+      buffer.push();
+      buffer.noStroke();
+      buffer.fill("#f0d8ce");
+      buffer.textAlign(CENTER, CENTER);
+      buffer.textSize(7);
+      buffer.text("WINDOW LOCKED", 385, 174);
+      buffer.pop();
+    }
+  }
+
+  function draw(source) {
+    let timeInMemory = frameCount - startFrame;
+    let stage = getStage();
+
+    buffer.clear();
+    buffer.image(source, 0, 0);
+
+    if (stage === 2) {
+      let localGrid = floor(map(min(timeInMemory - 600, 240), 0, 240, 5, 20));
+      if (dogInteractions > 0) {
+        drawPixelatedRegion(source, 255, 205, 115, 100, localGrid);
+      }
+      if (laptopInteractions > 0) {
+        drawPixelatedRegion(source, 150, 75, 90, 75, localGrid);
+      }
+      if (windowInteractions > 0) {
+        drawPixelatedRegion(source, 315, 20, 145, 155, localGrid);
+      }
+    }
+
+    if (stage === 3) {
+      let globalGrid = floor(map(min(timeInMemory - 840, 360), 0, 360, 8, 34));
+      drawPixelatedRegion(source, 0, 0, W, H, globalGrid);
+    }
+
+    drawMemoryFeedback(stage);
 
     buffer.push();
     buffer.noStroke();
@@ -800,15 +783,53 @@ const memoryScene = (() => {
     return buffer;
   }
 
+  function drawPartialGlitch(source, displayX, displayY, displayW, displayH) {
+    let stage = getStage();
+    let interactionCount = dogInteractions + laptopInteractions + windowInteractions;
+    let glitchInterval = stage === 0 ? 48 : stage === 1 ? 24 : stage === 2 ? 16 : 9;
+    let flashLength = stage === 0 ? 2 : stage === 1 ? 4 : stage === 2 ? 5 : 6;
+    if (frameCount % glitchInterval >= flashLength) {
+      return;
+    }
+
+    let cycle = floor(frameCount / glitchInterval);
+    let bandCount = stage + 1;
+    let maxShift = min(2 + interactionCount * 2 + stage * 3, 22);
+    let scaleX = displayW / W;
+    let scaleY = displayH / H;
+
+    push();
+    noStroke();
+    for (let i = 0; i < bandCount; i++) {
+      let bandY = floor(noise(cycle * 4 + i * 13 + 7) * H);
+      let bandHeight = 3 + stage * 2 + floor(noise(cycle * 8 + i * 5 + 4) * 5);
+      let shift = floor(noise(cycle * 9 + i * 11 + 13) * maxShift * 2) - maxShift;
+
+      tint(255, 65, 90, 105);
+      image(source, displayX + shift * scaleX, displayY + bandY * scaleY,
+        displayW, bandHeight * scaleY, 0, bandY, W, bandHeight);
+      tint(60, 210, 255, 85);
+      image(source, displayX - shift * scaleX, displayY + bandY * scaleY,
+        displayW, bandHeight * scaleY, 0, bandY, W, bandHeight);
+
+      if (stage >= 1 && i === 0) {
+        tint(130, 80, 255, 55);
+        image(source, displayX + shift * 0.5 * scaleX, displayY + bandY * scaleY,
+          displayW, bandHeight * scaleY, 0, bandY, W, bandHeight);
+      }
+    }
+    pop();
+  }
+
   return {
     setup,
     start,
     stop,
     isActive,
-    isLaptopOffline,
-    drawPartialGlitch,
+    getStage,
     updateWindowHover,
     recordAction,
-    draw
+    draw,
+    drawPartialGlitch
   };
 })();
