@@ -610,6 +610,10 @@ const memoryScene = (() => {
   let questionUntil = 0;
   let laptopOffline = false;
   let windowBlockedUntil = 0;
+  let memoryDogInteractions = 0;
+  let memoryLaptopInteractions = 0;
+  let memoryWindowInteractions = 0;
+  let memoryActionOrder = [];
 
   function setup() {
     buffer = createGraphics(W, H);
@@ -624,6 +628,11 @@ const memoryScene = (() => {
     questionUntil = 0;
     laptopOffline = false;
     windowBlockedUntil = 0;
+    memoryDogInteractions = 0;
+    memoryLaptopInteractions = 0;
+    memoryWindowInteractions = 0;
+    memoryActionOrder = [];
+    windowWasHovered = false;
     buffer.background("#241e2b");
   }
 
@@ -644,10 +653,25 @@ const memoryScene = (() => {
     return 3; // The whole room breaks into pixels.
   }
 
+  function rememberMemoryAction(action) {
+    if (!memoryActionOrder.includes(action)) {
+      memoryActionOrder.push(action);
+    }
+  }
+
+  function getGlitchDirection() {
+    if (memoryActionOrder[0] === "laptop") {
+      return -1;
+    }
+    return 1;
+  }
+
   function updateWindowHover(isHovered) {
     if (isHovered && !windowWasHovered) {
       windowInteractions++;
       if (active) {
+        memoryWindowInteractions++;
+        rememberMemoryAction("window");
         windowBlockedUntil = frameCount + 120;
       }
     }
@@ -666,6 +690,7 @@ const memoryScene = (() => {
     if (action === "dog") {
       dogInteractions++;
       if (active) {
+        memoryDogInteractions++;
         questionUntil = frameCount + 150;
       }
       return dogInteractions;
@@ -674,6 +699,8 @@ const memoryScene = (() => {
     if (action === "laptop") {
       laptopInteractions++;
       if (active) {
+        memoryLaptopInteractions++;
+        rememberMemoryAction("laptop");
         laptopOffline = true;
       }
       return laptopInteractions;
@@ -750,15 +777,25 @@ const memoryScene = (() => {
     buffer.clear();
     buffer.image(source, 0, 0);
 
+    if (memoryWindowInteractions > 0) {
+      let direction = getGlitchDirection();
+      let driftAmount = (stage + 1) * 1.5;
+      let driftX = sin(frameCount * 0.035) * driftAmount * direction;
+      buffer.push();
+      buffer.tint(255, stage === 0 ? 38 : 58);
+      buffer.image(source, driftX, 0);
+      buffer.pop();
+    }
+
     if (stage === 2) {
       let localGrid = floor(map(min(timeInMemory - 600, 240), 0, 240, 5, 20));
-      if (dogInteractions > 0) {
+      if (memoryDogInteractions > 0) {
         drawPixelatedRegion(source, 255, 205, 115, 100, localGrid);
       }
-      if (laptopInteractions > 0) {
+      if (memoryLaptopInteractions > 0) {
         drawPixelatedRegion(source, 150, 75, 90, 75, localGrid);
       }
-      if (windowInteractions > 0) {
+      if (memoryWindowInteractions > 0) {
         drawPixelatedRegion(source, 315, 20, 145, 155, localGrid);
       }
     }
@@ -785,8 +822,9 @@ const memoryScene = (() => {
 
   function drawPartialGlitch(source, displayX, displayY, displayW, displayH) {
     let stage = getStage();
-    let interactionCount = dogInteractions + laptopInteractions + windowInteractions;
-    let glitchInterval = stage === 0 ? 48 : stage === 1 ? 24 : stage === 2 ? 16 : 9;
+    let interactionCount = memoryDogInteractions + memoryLaptopInteractions + memoryWindowInteractions;
+    let baseInterval = stage === 0 ? 48 : stage === 1 ? 24 : stage === 2 ? 16 : 9;
+    let glitchInterval = max(7, baseInterval - memoryLaptopInteractions * 7 - memoryWindowInteractions * 3);
     let flashLength = stage === 0 ? 2 : stage === 1 ? 4 : stage === 2 ? 5 : 6;
     if (frameCount % glitchInterval >= flashLength) {
       return;
@@ -803,7 +841,7 @@ const memoryScene = (() => {
     for (let i = 0; i < bandCount; i++) {
       let bandY = floor(noise(cycle * 4 + i * 13 + 7) * H);
       let bandHeight = 3 + stage * 2 + floor(noise(cycle * 8 + i * 5 + 4) * 5);
-      let shift = floor(noise(cycle * 9 + i * 11 + 13) * maxShift * 2) - maxShift;
+      let shift = (floor(noise(cycle * 9 + i * 11 + 13) * maxShift * 2) - maxShift) * getGlitchDirection();
 
       tint(255, 65, 90, 105);
       image(source, displayX + shift * scaleX, displayY + bandY * scaleY,
