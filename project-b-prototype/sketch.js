@@ -141,6 +141,9 @@ function drawBreeze() {
   }
 }
 
+
+
+
 function drawDesk() {
   room.fill("#bc8054");
   room.rect(18, 148, 270, 11);
@@ -156,12 +159,15 @@ function drawDesk() {
   room.rect(263, 164, 5, 70);
 }
 
+
 function drawDeskObjects() {
   drawLamp(43, 143);
   drawCup(88, 145);
   drawLaptop(155, 145);
   drawBanana(250, 145);
 }
+
+
 
 function drawLamp(x, y) {
   room.fill("#946b55");
@@ -174,6 +180,8 @@ function drawLamp(x, y) {
   room.rect(x - 5, y - 48, 45, 45);
 }
 
+
+
 function drawCup(x, y) {
   room.fill("#f3e2cf");
   room.rect(x, y - 23, 28, 24);
@@ -185,6 +193,9 @@ function drawCup(x, y) {
   room.rect(x + 25, y - 18, 9, 13);
   room.noStroke();
 }
+
+
+
 
 function drawLaptop(x, y) {
   room.fill("#554d68");
@@ -203,6 +214,8 @@ function drawLaptop(x, y) {
   room.fill("#a49bb0");
   room.rect(x + 4, y - 5, 70, 3);
 }
+
+
 
 function drawBanana(x, y) {
   room.fill("#f0cf53");
@@ -358,6 +371,8 @@ function drawDog() {
   room.pop();
 }
 
+
+
 function updateDogIdleState() {
   if (dogStateUntil === 0) {
     dogStateUntil = frameCount + random(360, 600);
@@ -383,21 +398,24 @@ function updateDogIdleState() {
   }
 }
 
+
+
+
 function updateDogBlink() {
   if (dogNextBlinkFrame === 0) {
     dogNextBlinkFrame = frameCount + random(180, 360);
   }
-  if (dogBlinkUntil === 0 &&
-    frameCount >= dogNextBlinkFrame) {
+  if (dogBlinkUntil === 0 && frameCount >= dogNextBlinkFrame) {
     dogBlinkUntil = frameCount + 5;
   }
-  if (dogBlinkUntil > 0 &&
-    frameCount >= dogBlinkUntil) {
+  if (dogBlinkUntil > 0 && frameCount >= dogBlinkUntil) {
     dogBlinkUntil = 0;
-    dogNextBlinkFrame = frameCount + random(180, 420);
+    dogNextBlinkFrame = frameCount + random(180, 440);
   }
   return dogBlinkUntil > 0;
 }
+
+
 
 function drawDogFeedback() {
   for (let i = dogHearts.length - 1; i >= 0; i--) {
@@ -414,7 +432,7 @@ function drawDogFeedback() {
     room.noStroke();
     room.textAlign(CENTER, CENTER);
     room.textSize(heart.size);
-    room.text(heart.symbol || "♥", heart.x, heart.y - floatY);
+    room.text(heart.symbol || "❤️", heart.x, heart.y - floatY);
     room.pop();
   }
 }
@@ -569,11 +587,10 @@ function mousePressed() {
     return;
   }
 
-  // Click the dog to play with it.
   if (x > 250 && x < 370 && y > 205 && y < 300) {
     dogPetUntil = frameCount + 90;
     memoryScene.recordAction("dog");
-    let dogResponse = "♥";
+    let dogResponse = "❤️";
     let heartCount = floor(random(1, 4));
     for (let i = 0; i < heartCount; i++) {
       dogHearts.push({
@@ -589,12 +606,13 @@ function mousePressed() {
     return;
   }
 
-  // Click the laptop to turn it on. Double-click it to open the detail view.
   if (x > 155 && x < 232 && y > 77 && y < 139) {
     laptopOn = true;
     memoryScene.recordAction("laptop");
   }
 }
+
+
 
 function doubleClicked() {
   if (memoryScene.isActive() || laptopDetail) {
@@ -609,12 +627,10 @@ function doubleClicked() {
   }
 }
 
-// ------------------------------------------------------------
-// SCENE 2: MEMORY
-// This section is kept separate from the Scene 1 drawing code.
-// Double-click the laptop, then click the on-screen button to enter Memory.
-// ------------------------------------------------------------
 
+
+
+// memory stage //
 const memoryScene = (() => {
   let buffer;
   let active = false;
@@ -633,11 +649,13 @@ const memoryScene = (() => {
   let bananaRotStart = -1;
   let memoryActionOrder = [];
 
+
   function setup() {
     buffer = createGraphics(W, H);
     buffer.noSmooth();
     buffer.background("#241e2b");
   }
+
 
   function start() {
     active = true;
@@ -656,6 +674,7 @@ const memoryScene = (() => {
     buffer.background("#241e2b");
   }
 
+
   function stop() {
     active = false;
     windowOpen = false;
@@ -667,11 +686,13 @@ const memoryScene = (() => {
 
   function getStage() {
     let timeInMemory = frameCount - startFrame;
-    if (timeInMemory < 360) return 0; // Explore the room with subtle glitches.
-    if (timeInMemory < 600) return 1; // Glitches become more frequent and colorful.
-    if (timeInMemory < 840) return 2; // Interacted areas become pixelated.
-    return 3; // The whole room breaks into pixels.
+    if (timeInMemory < 360) return 0;
+    if (timeInMemory < 600) return 1;
+    if (timeInMemory < 840) return 2;
+    return 3;
   }
+
+
 
   function rememberMemoryAction(action) {
     if (!memoryActionOrder.includes(action)) {
@@ -702,7 +723,6 @@ const memoryScene = (() => {
     } else {
       windowOpen = isHovered;
     }
-
     windowWasHovered = isHovered;
   }
 
@@ -795,6 +815,8 @@ const memoryScene = (() => {
     target.pop();
   }
 
+
+
   function drawPixelatedRegion(source, x, y, regionW, regionH, gridSize) {
     buffer.noStroke();
     for (let py = y; py < y + regionH; py += gridSize) {
@@ -807,21 +829,22 @@ const memoryScene = (() => {
     }
   }
 
+
   function drawMemoryFeedback(stage) {
     if (bananaRotStart < 0) {
       buffer.push();
       buffer.noStroke();
-      buffer.fill("#f0d8ce");
+      buffer.fill("#615652");
       buffer.textAlign(CENTER, CENTER);
       buffer.textSize(6);
-      buffer.text("CLICK BANANA", 267, 160);
+      buffer.text("CLICK BANANA", 267, 120);
       buffer.pop();
     }
 
     if (frameCount < questionUntil) {
       buffer.push();
       buffer.noStroke();
-      buffer.fill("#f0d8ce");
+      buffer.fill("#615652");
       buffer.textAlign(CENTER, CENTER);
       buffer.textSize(14);
       let jitter = stage > 0 && frameCount % 18 < 3 ? random(-3, 3) : 0;
@@ -850,13 +873,15 @@ const memoryScene = (() => {
     if (frameCount < windowBlockedUntil) {
       buffer.push();
       buffer.noStroke();
-      buffer.fill("#f0d8ce");
+      buffer.fill("#615652");
       buffer.textAlign(CENTER, CENTER);
       buffer.textSize(7);
       buffer.text("WINDOW LOCKED", 385, 174);
       buffer.pop();
     }
   }
+
+
 
   function draw(source) {
     let timeInMemory = frameCount - startFrame;
@@ -873,7 +898,7 @@ const memoryScene = (() => {
     if (memoryWindowInteractions > 0) {
       let direction = getGlitchDirection();
       let driftAmount = (stage + 1) * 1.5;
-      let driftX = sin(frameCount * 0.035) * driftAmount * direction;
+      let driftX = sin(frameCount * 0.35) * driftAmount * direction;
       buffer.push();
       buffer.tint(255, stage === 0 ? 38 : 58);
       buffer.image(source, driftX, 0);
@@ -935,9 +960,9 @@ const memoryScene = (() => {
     push();
     noStroke();
     for (let i = 0; i < bandCount; i++) {
-      let bandY = floor(noise(cycle * 4 + i * 13 + 7) * H);
+      let bandY = floor(noise(cycle * 100 + i * 13 + 7) * H);
       let bandHeight = 3 + stage * 2 + floor(noise(cycle * 8 + i * 5 + 4) * 5);
-      let shift = (floor(noise(cycle * 9 + i * 11 + 13) * maxShift * 2) - maxShift) * getGlitchDirection();
+      let shift = (floor(noise(cycle * 50 + i * 11 + 13) * maxShift * 2) - maxShift) * getGlitchDirection();
 
       tint(255, 65, 90, 105);
       image(source, displayX + shift * scaleX, displayY + bandY * scaleY,
