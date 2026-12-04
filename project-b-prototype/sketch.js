@@ -15,6 +15,8 @@ const MAX_ZOOM = 1.35;
 const W = 480;
 const H = 320;
 
+
+
 function setup() {
   createCanvas(1000, 600);
   noSmooth();
@@ -22,6 +24,8 @@ function setup() {
   room.noSmooth();
   memoryScene.setup();
 }
+
+
 
 function draw() {
   room.clear();
@@ -48,6 +52,8 @@ function draw() {
   }
 }
 
+
+
 function drawRoom() {
   room.background("#d9a99e");
   room.noStroke();
@@ -70,6 +76,9 @@ function drawRoom() {
   room.rect(0, 225, 480, 3);
 }
 
+
+
+
 function drawWindow() {
   let sunlight = sin(frameCount * 0.008) * 8;
   room.fill("#8b5f4d");
@@ -83,6 +92,8 @@ function drawWindow() {
   room.fill("#8e624f");
   room.rect(383, 30, 4, 130);
 }
+
+
 
 function drawWindowState() {
   let target = windowOpen ? 1 : 0;
@@ -103,6 +114,7 @@ function drawWindowState() {
   drawBreeze();
 }
 
+
 function drawBreeze() {
   let strength = windowProgress;
   if (strength < 0.02) {
@@ -113,8 +125,7 @@ function drawBreeze() {
   let breezeStrength = 100 * strength;
   room.stroke(235, 244, 235, breezeStrength);
   room.strokeWeight(1.5);
-  room.bezier(335, 105, 305 + sin(frameCount * 0.025) * 8, 95,
-    285, 125 + sin(frameCount * 0.035) * 10, 245, 115 + sin(frameCount * 0.025) * 7);
+  room.bezier(335, 105, 305 + sin(frameCount * 0.025) * 8, 95, 285, 125 + sin(frameCount * 0.035) * 10, 245, 115 + sin(frameCount * 0.025) * 7);
   room.stroke(220, 235, 235, breezeStrength * 0.8);
   room.bezier(340, 125, 315, 145 + sin(frameCount * 0.03) * 7, 285, 135 + sin(frameCount * 0.025) * 8, 265, 150 + sin(frameCount * 0.03) * 6);
   room.stroke(255, 235, 220, breezeStrength * 0.65);
@@ -210,6 +221,9 @@ function drawBanana(x, y) {
   room.fill("#70513c");
   room.rect(x + 1, y - 5, 4, 4);
 }
+
+
+
 
 function drawDog() {
   updateDogIdleState();
@@ -537,6 +551,8 @@ function mousePressed() {
       memoryScene.stop();
     } else if (x > 250 && x < 370 && y > 205 && y < 300) {
       memoryScene.recordAction("dog");
+    } else if (x > 245 && x < 290 && y > 125 && y < 153) {
+      memoryScene.recordAction("banana");
     } else if (x > 155 && x < 232 && y > 77 && y < 139) {
       memoryScene.recordAction("laptop");
     }
@@ -613,6 +629,8 @@ const memoryScene = (() => {
   let memoryDogInteractions = 0;
   let memoryLaptopInteractions = 0;
   let memoryWindowInteractions = 0;
+  let memoryBananaInteractions = 0;
+  let bananaRotStart = -1;
   let memoryActionOrder = [];
 
   function setup() {
@@ -631,6 +649,8 @@ const memoryScene = (() => {
     memoryDogInteractions = 0;
     memoryLaptopInteractions = 0;
     memoryWindowInteractions = 0;
+    memoryBananaInteractions = 0;
+    bananaRotStart = -1;
     memoryActionOrder = [];
     windowWasHovered = false;
     buffer.background("#241e2b");
@@ -714,7 +734,65 @@ const memoryScene = (() => {
       return windowInteractions;
     }
 
+    if (action === "banana") {
+      if (active) {
+        memoryBananaInteractions++;
+        if (bananaRotStart < 0) {
+          bananaRotStart = frameCount;
+        }
+      }
+      return memoryBananaInteractions;
+    }
+
     return 0;
+  }
+
+  function drawRottenBanana(target, amount) {
+    let x = 250;
+    let y = 145;
+    let peelColor;
+
+    if (amount < 0.45) {
+      peelColor = lerpColor(color("#f0cf53"), color("#9f9a4a"), amount / 0.45);
+    } else {
+      peelColor = lerpColor(color("#9f9a4a"), color("#604337"), (amount - 0.45) / 0.55);
+    }
+
+    target.push();
+    target.noStroke();
+    target.fill(peelColor);
+    target.beginShape();
+    target.vertex(x, y - 4);
+    target.vertex(x + 8, y - 12);
+    target.vertex(x + 20, y - 15);
+    target.vertex(x + 31, y - 11);
+    target.vertex(x + 34, y - 5);
+    target.vertex(x + 25, y - 7);
+    target.vertex(x + 16, y - 6);
+    target.vertex(x + 7, y + 1);
+    target.endShape(CLOSE);
+
+    let highlight = lerpColor(color("#ffe68a"), peelColor, amount * 0.7);
+    target.fill(highlight);
+    target.rect(x + 10, y - 10, 12, 3);
+
+    let spots = [
+      [8, -8, 3, 2],
+      [15, -12, 3, 2],
+      [22, -9, 3, 2],
+      [18, -5, 4, 2],
+      [27, -6, 3, 2]
+    ];
+    let spotCount = floor(amount * spots.length);
+    target.fill(65, 46, 34, 210);
+    for (let i = 0; i < spotCount; i++) {
+      let spot = spots[i];
+      target.rect(x + spot[0], y + spot[1], spot[2], spot[3]);
+    }
+
+    target.fill(lerpColor(color("#70513c"), color("#332826"), amount));
+    target.rect(x + 1, y - 5, 4, 4);
+    target.pop();
   }
 
   function drawPixelatedRegion(source, x, y, regionW, regionH, gridSize) {
@@ -730,6 +808,16 @@ const memoryScene = (() => {
   }
 
   function drawMemoryFeedback(stage) {
+    if (bananaRotStart < 0) {
+      buffer.push();
+      buffer.noStroke();
+      buffer.fill("#f0d8ce");
+      buffer.textAlign(CENTER, CENTER);
+      buffer.textSize(6);
+      buffer.text("CLICK BANANA", 267, 160);
+      buffer.pop();
+    }
+
     if (frameCount < questionUntil) {
       buffer.push();
       buffer.noStroke();
@@ -774,6 +862,11 @@ const memoryScene = (() => {
     let timeInMemory = frameCount - startFrame;
     let stage = getStage();
 
+    if (bananaRotStart >= 0) {
+      let rotAmount = min((frameCount - bananaRotStart) / 600, 1);
+      drawRottenBanana(source, rotAmount);
+    }
+
     buffer.clear();
     buffer.image(source, 0, 0);
 
@@ -797,6 +890,9 @@ const memoryScene = (() => {
       }
       if (memoryWindowInteractions > 0) {
         drawPixelatedRegion(source, 315, 20, 145, 155, localGrid);
+      }
+      if (memoryBananaInteractions > 0) {
+        drawPixelatedRegion(source, 245, 125, 45, 25, localGrid);
       }
     }
 
