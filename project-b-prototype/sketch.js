@@ -649,7 +649,6 @@ const memoryScene = (() => {
   let bananaRotStart = -1;
   let memoryActionOrder = [];
 
-
   function setup() {
     buffer = createGraphics(W, H);
     buffer.noSmooth();
@@ -693,7 +692,6 @@ const memoryScene = (() => {
   }
 
 
-
   function rememberMemoryAction(action) {
     if (!memoryActionOrder.includes(action)) {
       memoryActionOrder.push(action);
@@ -718,7 +716,6 @@ const memoryScene = (() => {
     }
 
     if (active) {
-      // The window no longer opens in Memory.
       windowOpen = false;
     } else {
       windowOpen = isHovered;
