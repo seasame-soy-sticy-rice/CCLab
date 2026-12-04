@@ -9,6 +9,10 @@ let dogStateUntil = 0;
 let dogNextBlinkFrame = 0;
 let dogBlinkUntil = 0;
 let dogHearts = [];
+let lampOn = true;
+let bananaHovered = false;
+let cupWasHovered = false;
+let cupBounceStart = -1;
 let sceneZoom = 1.0;
 const MIN_ZOOM = 1.0;
 const MAX_ZOOM = 1.35;
@@ -170,19 +174,28 @@ function drawDeskObjects() {
 
 
 function drawLamp(x, y) {
+  let lightIsOn = memoryScene.isLampLit(lampOn);
   room.fill("#946b55");
   room.rect(x + 13, y - 10, 8, 10);
   room.rect(x + 7, y - 1, 20, 3);
-  room.fill("#f7d69c");
-  room.rect(x + 4, y - 36, 26, 20);
-  room.rect(x, y - 31, 34, 12);
-  room.fill(255, 224, 158, 35);
-  room.rect(x - 5, y - 48, 45, 45);
+
+  if (lightIsOn) {
+    room.fill("#f7d69c");
+    room.rect(x + 4, y - 36, 26, 20);
+    room.rect(x, y - 31, 34, 12);
+    room.fill(255, 224, 158, 35);
+    room.rect(x - 5, y - 48, 45, 45);
+  } else {
+    room.fill("#80685f");
+    room.rect(x + 4, y - 36, 26, 20);
+    room.rect(x, y - 31, 34, 12);
+  }
 }
 
 
 
 function drawCup(x, y) {
+  y += getCupBounceOffset();
   room.fill("#f3e2cf");
   room.rect(x, y - 23, 28, 24);
   room.fill("#d3aa94");
@@ -194,6 +207,21 @@ function drawCup(x, y) {
   room.noStroke();
 }
 
+
+function getCupBounceOffset() {
+  if (cupBounceStart < 0) {
+    return 0;
+  }
+  let elapsed = frameCount - cupBounceStart;
+  let totalFrames = 36;
+  if (elapsed >= totalFrames) {
+    cupBounceStart = -1;
+    return 0;
+  }
+  let progress = elapsed / totalFrames;
+  let bounce = abs(sin((elapsed / 18) * PI));
+  return -bounce * 6 * (1 - progress);
+}
 
 
 
@@ -218,6 +246,12 @@ function drawLaptop(x, y) {
 
 
 function drawBanana(x, y) {
+  room.push();
+  room.translate(x + 17, y - 7);
+  let tilt = bananaHovered ? sin(frameCount * 0.16) * 0.16 : 0;
+  room.rotate(tilt);
+  room.translate(-(x + 17), -(y - 7));
+
   room.fill("#f0cf53");
   room.beginShape();
   room.vertex(x, y - 4);
@@ -233,6 +267,7 @@ function drawBanana(x, y) {
   room.rect(x + 10, y - 10, 12, 3);
   room.fill("#70513c");
   room.rect(x + 1, y - 5, 4, 4);
+  room.pop();
 }
 
 
@@ -437,20 +472,35 @@ function drawDogFeedback() {
   }
 }
 
-function mouseMoved() {
-  if (laptopDetail) {
-    memoryScene.updateWindowHover(false);
-    return;
-  }
 
+
+function mouseMoved() {
   let pos = getRoomMousePosition();
   let overWindow = pos.x > 320 && pos.x < 452 && pos.y > 24 && pos.y < 165;
   memoryScene.updateWindowHover(overWindow);
+  if (memoryScene.isActive() || laptopDetail) {
+    bananaHovered = false;
+    cupWasHovered = false;
+    return;
+  }
+  bananaHovered = pos.x > 245 && pos.x < 290 && pos.y > 125 && pos.y < 153;
+  let overCup = pos.x > 84 && pos.x < 126 && pos.y > 118 && pos.y < 151;
+  if (overCup && !cupWasHovered) {
+    cupBounceStart = frameCount;
+  }
+  cupWasHovered = overCup;
 }
+
+
 
 function mouseOut() {
   memoryScene.updateWindowHover(false);
+  bananaHovered = false;
+  cupWasHovered = false;
 }
+
+
+
 
 function getRoomMousePosition() {
   let centerX = width / 2;
@@ -559,6 +609,9 @@ function drawLaptopDetail() {
   room.pop();
 }
 
+
+
+
 function mousePressed() {
   let pos = getRoomMousePosition();
   let x = pos.x;
@@ -571,6 +624,8 @@ function mousePressed() {
       memoryScene.recordAction("dog");
     } else if (x > 245 && x < 290 && y > 125 && y < 153) {
       memoryScene.recordAction("banana");
+    } else if (x > 84 && x < 126 && y > 118 && y < 151) {
+      memoryScene.recordAction("cup");
     } else if (x > 155 && x < 232 && y > 77 && y < 139) {
       memoryScene.recordAction("laptop");
     }
@@ -584,6 +639,11 @@ function mousePressed() {
     } else {
       laptopDetail = false;
     }
+    return;
+  }
+
+  if (x > 38 && x < 82 && y > 91 && y < 147) {
+    lampOn = !lampOn;
     return;
   }
 
@@ -647,6 +707,10 @@ const memoryScene = (() => {
   let memoryWindowInteractions = 0;
   let memoryBananaInteractions = 0;
   let bananaRotStart = -1;
+  let cupBroken = false;
+  let cupShards = [];
+  let lastBandCycle = "";
+  let bandHeights = [];
   let memoryActionOrder = [];
 
   function setup() {
@@ -668,8 +732,15 @@ const memoryScene = (() => {
     memoryWindowInteractions = 0;
     memoryBananaInteractions = 0;
     bananaRotStart = -1;
+    cupBroken = false;
+    cupShards = [];
+    lastBandCycle = "";
+    bandHeights = [];
     memoryActionOrder = [];
     windowWasHovered = false;
+    bananaHovered = false;
+    cupWasHovered = false;
+    cupBounceStart = -1;
     buffer.background("#241e2b");
   }
 
@@ -681,6 +752,18 @@ const memoryScene = (() => {
 
   function isActive() {
     return active;
+  }
+
+  function isLampLit(normalState) {
+    if (!active) {
+      return normalState;
+    }
+
+    let stage = getStage();
+    let interval = stage === 0 ? 72 : stage === 1 ? 48 : stage === 2 ? 30 : 18;
+    let phase = (frameCount - startFrame) % interval;
+    let isFlicker = phase < 2 || (stage > 0 && phase >= 5 && phase < 7);
+    return normalState ? !isFlicker : isFlicker;
   }
 
   function getStage() {
@@ -761,6 +844,14 @@ const memoryScene = (() => {
       return memoryBananaInteractions;
     }
 
+    if (action === "cup") {
+      if (active && !cupBroken) {
+        cupBroken = true;
+        cupShards = makeCupShards();
+      }
+      return cupBroken ? 1 : 0;
+    }
+
     return 0;
   }
 
@@ -815,6 +906,54 @@ const memoryScene = (() => {
 
 
 
+  function makeCupShards() {
+    return [
+      { x: 88, y: 123, vx: -0.8, vy: -2.6, angle: 0, spin: -0.12, color: "#f3e2cf", points: [[0, 0], [11, 1], [6, 8]] },
+      { x: 98, y: 121, vx: 0.1, vy: -3.1, angle: 0, spin: 0.09, color: "#d3aa94", points: [[0, 1], [10, 0], [8, 7]] },
+      { x: 107, y: 124, vx: 1.1, vy: -2.4, angle: 0, spin: 0.16, color: "#f3e2cf", points: [[0, 0], [9, 2], [7, 8]] },
+      { x: 89, y: 132, vx: -1.5, vy: -1.4, angle: 0, spin: -0.18, color: "#d3aa94", points: [[1, 0], [9, 1], [5, 8]] },
+      { x: 99, y: 132, vx: 0.2, vy: -1.8, angle: 0, spin: 0.13, color: "#f3e2cf", points: [[0, 0], [10, 2], [6, 8]] },
+      { x: 108, y: 134, vx: 1.3, vy: -1.0, angle: 0, spin: 0.2, color: "#f3e2cf", points: [[0, 0], [8, 1], [6, 7]] },
+      { x: 116, y: 128, vx: 1.8, vy: -1.8, angle: 0, spin: 0.16, color: "#f3e2cf", points: [[0, 0], [5, 1], [7, 5], [3, 8]] }
+    ];
+  }
+
+  function eraseCupFromSource(source) {
+    source.noStroke();
+    source.fill("#d9aaa1");
+    source.rect(86, 120, 43, 25);
+    source.fill("#e2aa73");
+    source.rect(86, 145, 43, 5);
+  }
+
+  function drawCupShards(target) {
+    for (let shard of cupShards) {
+      shard.vy += 0.12;
+      shard.x += shard.vx;
+      shard.y += shard.vy;
+      shard.angle += shard.spin;
+
+      if (shard.y > 150) {
+        shard.y = 150;
+        shard.vy = 0;
+        shard.vx *= 0.88;
+        shard.spin *= 0.8;
+      }
+
+      target.push();
+      target.translate(shard.x, shard.y);
+      target.rotate(shard.angle);
+      target.noStroke();
+      target.fill(shard.color);
+      target.beginShape();
+      for (let point of shard.points) {
+        target.vertex(point[0], point[1]);
+      }
+      target.endShape(CLOSE);
+      target.pop();
+    }
+  }
+
   function drawPixelatedRegion(source, x, y, regionW, regionH, gridSize) {
     buffer.noStroke();
     for (let py = y; py < y + regionH; py += gridSize) {
@@ -830,6 +969,16 @@ const memoryScene = (() => {
 
 
   function drawMemoryFeedback(stage) {
+    if (!cupBroken) {
+      buffer.push();
+      buffer.noStroke();
+      buffer.fill("#615652");
+      buffer.textAlign(CENTER, CENTER);
+      buffer.textSize(6);
+      buffer.text("CLICK CUP", 102, 160);
+      buffer.pop();
+    }
+
     if (bananaRotStart < 0) {
       buffer.push();
       buffer.noStroke();
@@ -890,6 +1039,10 @@ const memoryScene = (() => {
       let rotAmount = min((frameCount - bananaRotStart) / 600, 1);
       drawRottenBanana(source, rotAmount);
     }
+    if (cupBroken) {
+      eraseCupFromSource(source);
+      drawCupShards(source);
+    }
 
     buffer.clear();
     buffer.image(source, 0, 0);
@@ -917,6 +1070,9 @@ const memoryScene = (() => {
       }
       if (memoryBananaInteractions > 0) {
         drawPixelatedRegion(source, 245, 125, 45, 25, localGrid);
+      }
+      if (cupBroken) {
+        drawPixelatedRegion(source, 84, 118, 48, 42, localGrid);
       }
     }
 
@@ -954,6 +1110,19 @@ const memoryScene = (() => {
 
     let cycle = floor(frameCount / glitchInterval);
     let bandCount = stage + 1;
+    let cycleKey = stage + "-" + glitchInterval + "-" + cycle;
+    if (cycleKey !== lastBandCycle) {
+      lastBandCycle = cycleKey;
+      bandHeights = [];
+      for (let i = 0; i < bandCount; i++) {
+        let isWide = random() < 0.35;
+        let bandHeight = isWide
+          ? random(8, 14 + stage * 3)
+          : random(2, 6 + stage);
+        bandHeights.push(floor(bandHeight));
+      }
+    }
+
     let maxShift = min(2 + interactionCount * 2 + stage * 3, 22);
     let scaleX = displayW / W;
     let scaleY = displayH / H;
@@ -962,7 +1131,7 @@ const memoryScene = (() => {
     noStroke();
     for (let i = 0; i < bandCount; i++) {
       let bandY = floor(noise(cycle * 100 + i * 13 + 7) * H);
-      let bandHeight = 3 + stage * 2 + floor(noise(cycle * 8 + i * 5 + 4) * 5);
+      let bandHeight = bandHeights[i];
       let shift = (floor(noise(cycle * 50 + i * 11 + 13) * maxShift * 2) - maxShift) * getGlitchDirection();
 
       tint(255, 65, 90, 105);
@@ -987,6 +1156,7 @@ const memoryScene = (() => {
     stop,
     isActive,
     getStage,
+    isLampLit,
     updateWindowHover,
     recordAction,
     draw,
