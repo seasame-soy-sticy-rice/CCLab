@@ -23,8 +23,6 @@ function setup() {
   memoryScene.setup();
 }
 
-
-
 function draw() {
   room.clear();
   drawRoom();
@@ -40,12 +38,15 @@ function draw() {
   }
   let displayW = width * sceneZoom;
   let displayH = height * sceneZoom;
+  let displayX = (width - displayW) / 2;
+  let displayY = (height - displayH) / 2;
   let sceneToShow = memoryScene.isActive() ? memoryScene.draw(room) : room;
-  image(sceneToShow, (width - displayW) / 2, (height - displayH) / 2, displayW, displayH);
+  image(sceneToShow, displayX, displayY, displayW, displayH);
+
+  if (!memoryScene.isActive()) {
+    memoryScene.drawPartialGlitch(room, displayX, displayY, displayW, displayH);
+  }
 }
-
-
-
 
 function drawRoom() {
   room.background("#d9a99e");
@@ -69,9 +70,6 @@ function drawRoom() {
   room.rect(0, 225, 480, 3);
 }
 
-
-
-
 function drawWindow() {
   let sunlight = sin(frameCount * 0.008) * 8;
   room.fill("#8b5f4d");
@@ -85,8 +83,6 @@ function drawWindow() {
   room.fill("#8e624f");
   room.rect(383, 30, 4, 130);
 }
-
-
 
 function drawWindowState() {
   let target = windowOpen ? 1 : 0;
@@ -107,7 +103,6 @@ function drawWindowState() {
   drawBreeze();
 }
 
-
 function drawBreeze() {
   let strength = windowProgress;
   if (strength < 0.02) {
@@ -118,7 +113,8 @@ function drawBreeze() {
   let breezeStrength = 100 * strength;
   room.stroke(235, 244, 235, breezeStrength);
   room.strokeWeight(1.5);
-  room.bezier(335, 105, 305 + sin(frameCount * 0.025) * 8, 95, 285, 125 + sin(frameCount * 0.035) * 10, 245, 115 + sin(frameCount * 0.025) * 7);
+  room.bezier(335, 105, 305 + sin(frameCount * 0.025) * 8, 95,
+    285, 125 + sin(frameCount * 0.035) * 10, 245, 115 + sin(frameCount * 0.025) * 7);
   room.stroke(220, 235, 235, breezeStrength * 0.8);
   room.bezier(340, 125, 315, 145 + sin(frameCount * 0.03) * 7, 285, 135 + sin(frameCount * 0.025) * 8, 265, 150 + sin(frameCount * 0.03) * 6);
   room.stroke(255, 235, 220, breezeStrength * 0.65);
@@ -133,8 +129,6 @@ function drawBreeze() {
     room.rect(particleX, particleY, 2, 2);
   }
 }
-
-
 
 function drawDesk() {
   room.fill("#bc8054");
@@ -151,18 +145,12 @@ function drawDesk() {
   room.rect(263, 164, 5, 70);
 }
 
-
-
-
 function drawDeskObjects() {
   drawLamp(43, 143);
   drawCup(88, 145);
   drawLaptop(155, 145);
   drawBanana(250, 145);
 }
-
-
-
 
 function drawLamp(x, y) {
   room.fill("#946b55");
@@ -175,8 +163,6 @@ function drawLamp(x, y) {
   room.rect(x - 5, y - 48, 45, 45);
 }
 
-
-
 function drawCup(x, y) {
   room.fill("#f3e2cf");
   room.rect(x, y - 23, 28, 24);
@@ -188,9 +174,6 @@ function drawCup(x, y) {
   room.rect(x + 25, y - 18, 9, 13);
   room.noStroke();
 }
-
-
-
 
 function drawLaptop(x, y) {
   room.fill("#554d68");
@@ -210,9 +193,6 @@ function drawLaptop(x, y) {
   room.rect(x + 4, y - 5, 70, 3);
 }
 
-
-
-
 function drawBanana(x, y) {
   room.fill("#f0cf53");
   room.beginShape();
@@ -230,10 +210,6 @@ function drawBanana(x, y) {
   room.fill("#70513c");
   room.rect(x + 1, y - 5, 4, 4);
 }
-
-
-
-
 
 function drawDog() {
   updateDogIdleState();
@@ -368,9 +344,6 @@ function drawDog() {
   room.pop();
 }
 
-
-
-
 function updateDogIdleState() {
   if (dogStateUntil === 0) {
     dogStateUntil = frameCount + random(360, 600);
@@ -396,24 +369,21 @@ function updateDogIdleState() {
   }
 }
 
-
-
-
 function updateDogBlink() {
   if (dogNextBlinkFrame === 0) {
     dogNextBlinkFrame = frameCount + random(180, 360);
   }
-  if (dogBlinkUntil === 0 && frameCount >= dogNextBlinkFrame) {
+  if (dogBlinkUntil === 0 &&
+    frameCount >= dogNextBlinkFrame) {
     dogBlinkUntil = frameCount + 5;
   }
-  if (dogBlinkUntil > 0 && frameCount >= dogBlinkUntil) {
+  if (dogBlinkUntil > 0 &&
+    frameCount >= dogBlinkUntil) {
     dogBlinkUntil = 0;
     dogNextBlinkFrame = frameCount + random(180, 420);
   }
   return dogBlinkUntil > 0;
 }
-
-
 
 function drawDogFeedback() {
   for (let i = dogHearts.length - 1; i >= 0; i--) {
@@ -430,37 +400,56 @@ function drawDogFeedback() {
     room.noStroke();
     room.textAlign(CENTER, CENTER);
     room.textSize(heart.size);
-    room.text("♥", heart.x, heart.y - floatY);
+    room.text(heart.symbol || "♥", heart.x, heart.y - floatY);
     room.pop();
   }
 }
 
+function drawLaptopError() {
+  room.noStroke();
+  room.fill("#f5e9df");
+  room.rect(48, 53, 384, 232);
 
+  room.textFont("monospace");
+  room.textAlign(CENTER, CENTER);
+  room.fill("#df8191");
+  room.textSize(28);
+  room.text("404", 237, 126);
+  room.fill("#74b9c4");
+  room.text("404", 243, 126);
+  room.fill("#493d50");
+  room.text("404", 240, 126);
 
+  room.fill("#493d50");
+  room.textSize(9);
+  room.text("NO INTERNET CONNECTION", 240, 163);
+  room.textSize(8);
+  room.text("THIS MEMORY COULD NOT LOAD", 240, 183);
 
-function keyPressed() {
-  if (key === "m" || key === "M") {
-    memoryScene.start();
-    return false;
+  if (frameCount % 36 < 3) {
+    room.fill(223, 129, 145, 150);
+    room.rect(48, 204, 384, 4);
+    room.fill(116, 185, 196, 130);
+    room.rect(75, 229, 330, 3);
   }
-  if (key === "1") {
-    memoryScene.stop();
-    return false;
-  }
-  console.log("Key pressed:", key, "KeyCode:", keyCode);
-  console.log("Laptop detail state:", laptopDetail);
-  if (keyCode === 27) {
-    console.log("ESC detected!");
-    if (laptopDetail === true) {
-      laptopDetail = false;
-      console.log("Laptop detail closed!");
-    }
-    return false;
-  }
+
+  room.textAlign(LEFT, BASELINE);
 }
 
+function mouseMoved() {
+  if (memoryScene.isActive() || laptopDetail) {
+    memoryScene.updateWindowHover(false);
+    return;
+  }
 
+  let pos = getRoomMousePosition();
+  let overWindow = pos.x > 320 && pos.x < 452 && pos.y > 24 && pos.y < 165;
+  memoryScene.updateWindowHover(overWindow);
+}
 
+function mouseOut() {
+  memoryScene.updateWindowHover(false);
+}
 
 function getRoomMousePosition() {
   let centerX = width / 2;
@@ -472,8 +461,6 @@ function getRoomMousePosition() {
     y: (originalY / height) * H
   }
 }
-
-
 
 function drawLaptopStatus() {
   room.push();
@@ -487,9 +474,6 @@ function drawLaptopStatus() {
   room.rect(162, 84, 63, 47);
   room.pop();
 }
-
-
-
 
 function drawLaptopDetail() {
   room.push();
@@ -562,29 +546,48 @@ function drawLaptopDetail() {
   room.fill("#8b705e");
   room.textSize(9);
   room.text("Cook tofu soup tonight, walk puppy for 30min, 5mg Dayvigo", 60, 270);
+  room.fill("#8b7890");
+  room.rect(155, 301, 170, 17);
   room.fill("#f7e9dc");
   room.textSize(8);
-  room.textAlign(CENTER);
-  room.text("PRESS ESC TO RETURN", 240, 316);
-  room.textAlign(LEFT);
+  room.textAlign(CENTER, CENTER);
+  room.text("CLICK TO ENTER MEMORY", 240, 309);
+  room.textAlign(LEFT, BASELINE);
+
+  if (memoryScene.isLaptopOffline()) {
+    drawLaptopError();
+  }
+
   room.pop();
 }
 
-
-
-
-
 function mousePressed() {
-  if (memoryScene.isActive() || laptopDetail) {
-    return;
-  }
   let pos = getRoomMousePosition();
   let x = pos.x;
   let y = pos.y;
-  // Pet puppy
-  if (pos.x > 250 && pos.x < 370 && pos.y > 205 && pos.y < 300) {
+
+  if (memoryScene.isActive()) {
+    if (x > 155 && x < 325 && y > 296 && y < 320) {
+      memoryScene.stop();
+    }
+    return;
+  }
+
+  if (laptopDetail) {
+    if (x > 155 && x < 325 && y > 296 && y < 320) {
+      laptopDetail = false;
+      memoryScene.start();
+    } else {
+      laptopDetail = false;
+    }
+    return;
+  }
+
+  // Click the dog to play with it.
+  if (x > 250 && x < 370 && y > 205 && y < 300) {
     dogPetUntil = frameCount + 90;
-    memoryScene.recordAction("dog");
+    let dogClickCount = memoryScene.recordAction("dog");
+    let dogResponse = dogClickCount >= 2 ? "?" : "♥";
     let heartCount = floor(random(1, 4));
     for (let i = 0; i < heartCount; i++) {
       dogHearts.push({
@@ -593,43 +596,38 @@ function mousePressed() {
         size: random(9, 15),
         floatDistance: random(15, 30),
         duration: random(45, 75),
-        startFrame: frameCount
+        startFrame: frameCount,
+        symbol: dogResponse
       });
     }
+    return;
   }
-  // Open laptop
+
+  // Click the laptop to turn it on. Double-click it to open the detail view.
   if (x > 155 && x < 232 && y > 77 && y < 139) {
     laptopOn = true;
     memoryScene.recordAction("laptop");
-    return;
-  }
-  // Open & close window
-  if (x > 320 && x < 452 && y > 24 && y < 165) {
-    windowOpen = !windowOpen;
-    memoryScene.recordAction("window");
-    return;
   }
 }
-
-
-
 
 function doubleClicked() {
   if (memoryScene.isActive() || laptopDetail) {
     return;
   }
+
   let pos = getRoomMousePosition();
-  console.log("Double clicked at:", pos.x, pos.y);
   if (pos.x > 155 && pos.x < 232 && pos.y > 77 && pos.y < 139) {
     laptopOn = true;
     laptopDetail = true;
-    console.log("Laptop detail opened:", laptopDetail);
+    memoryScene.recordAction("laptop");
   }
 }
 
-
-
-// SCENE 2: MEMORY //
+// ------------------------------------------------------------
+// SCENE 2: MEMORY
+// This section is kept separate from the Scene 1 drawing code.
+// Double-click the laptop, then click the on-screen button to enter Memory.
+// ------------------------------------------------------------
 
 const memoryScene = (() => {
   let buffer;
@@ -638,7 +636,7 @@ const memoryScene = (() => {
   let dogInteractions = 0;
   let laptopInteractions = 0;
   let windowInteractions = 0;
-
+  let windowWasHovered = false;
 
   function setup() {
     buffer = createGraphics(W, H);
@@ -646,13 +644,11 @@ const memoryScene = (() => {
     buffer.background("#241e2b");
   }
 
-
   function start() {
     active = true;
     startFrame = frameCount;
     buffer.background("#241e2b");
   }
-
 
   function stop() {
     active = false;
@@ -662,39 +658,109 @@ const memoryScene = (() => {
     return active;
   }
 
+  function isLaptopOffline() {
+    return laptopInteractions >= 3;
+  }
+
+  function drawPartialGlitch(source, displayX, displayY, displayW, displayH) {
+    let interactionCount = dogInteractions + laptopInteractions + windowInteractions;
+    if (interactionCount === 0) {
+      return;
+    }
+
+    let glitchInterval = max(20, 54 - interactionCount * 3);
+    let glitchOn = frameCount % glitchInterval < 3;
+    if (!glitchOn) {
+      return;
+    }
+
+    let glitchCycle = floor(frameCount / glitchInterval);
+    let stripeY = floor(noise(glitchCycle * 4 + 7) * H);
+    let stripeHeight = 4 + floor(noise(glitchCycle * 8 + 4) * 5);
+    let maxShift = min(2 + interactionCount * 2, 14);
+    let shift = floor(noise(glitchCycle * 9 + 13) * maxShift * 2) - maxShift;
+    let scaleX = displayW / W;
+    let scaleY = displayH / H;
+
+    push();
+    noStroke();
+    tint(255, 65, 90, 115);
+    image(
+      source,
+      displayX + shift * scaleX,
+      displayY + stripeY * scaleY,
+      displayW,
+      stripeHeight * scaleY,
+      0,
+      stripeY,
+      W,
+      stripeHeight
+    );
+    tint(60, 210, 255, 90);
+    image(
+      source,
+      displayX - shift * scaleX,
+      displayY + stripeY * scaleY,
+      displayW,
+      stripeHeight * scaleY,
+      0,
+      stripeY,
+      W,
+      stripeHeight
+    );
+    pop();
+  }
+
+  function updateWindowHover(isHovered) {
+    windowOpen = isHovered;
+    if (isHovered && !windowWasHovered) {
+      windowInteractions++;
+    }
+    windowWasHovered = isHovered;
+  }
 
   function recordAction(action) {
     if (action === "dog") {
       dogInteractions++;
+      return dogInteractions;
     } else if (action === "laptop") {
       laptopInteractions++;
+      return laptopInteractions;
     } else if (action === "window") {
       windowInteractions++;
+      return windowInteractions;
     }
+    return 0;
   }
-
-
 
   function draw(source) {
     let timeInScene = frameCount - startFrame;
     let gridSize = floor(map(min(timeInScene, 240), 0, 240, 5, 18));
+
+    // Leave a faint layer of the previous frame to create a memory trail.
     buffer.noStroke();
     buffer.fill(20, 14);
     buffer.rect(0, 0, W, H);
-    //laptop
+
+    // Laptop interactions make the glitch happen more often.
     let glitchInterval = laptopInteractions > 0 ? 90 : 180;
     let glitchOn = frameCount % glitchInterval < 4;
     let glitchRow = floor(noise(floor(frameCount / glitchInterval) + 20) * H);
     let glitchShift = glitchOn ? (floor(noise(frameCount * 0.1) * 3) - 1) * (12 + laptopInteractions * 4) : 0;
-    // window
+
+    // Opening the window makes the memory drift sideways.
     let driftAmount = min(windowInteractions * 2, 12);
     let dogColorBoost = min(dogInteractions * 12, 60);
+
     for (let y = 0; y < H; y += gridSize) {
       for (let x = 0; x < W; x += gridSize) {
         let sampleX = x + floor(sin(y * 0.04 + frameCount * random(-100, 100)) * driftAmount);
+
+        // Shift a few rows briefly for a datamosh-like glitch flash.
         if (glitchOn && abs(y - glitchRow) < gridSize * 2) {
           sampleX += glitchShift;
         }
+
         sampleX = constrain(sampleX, 0, W - 1);
         let sampleY = min(y + floor(gridSize / 2), H - 1);
         let pickedColor = source.get(sampleX, sampleY);
@@ -702,19 +768,50 @@ const memoryScene = (() => {
         let g = pickedColor[1];
         let b = pickedColor[2];
         let isWarm = r > b + 20;
-        // Warm colours brighter, cool colours fade
+
+        // Warm colors stay brighter; cool colors fade into the background.
         if (isWarm) {
-          buffer.fill(r * random(1, 1.1), g * random(1, 1.1), b * random(1, 1.21), min(100 + dogColorBoost, 255));
+          buffer.fill(
+            r * random(1, 1.1),
+            g * random(1, 1.1),
+            b * random(1, 1.21),
+            min(100 + dogColorBoost, 255)
+          );
           buffer.rect(x, y, gridSize, gridSize);
         } else if ((floor(x / gridSize) + floor(y / gridSize) + frameCount) % 3 !== 0) {
-          buffer.fill(r * random(0.65, 0.7), g * random(0.6, 0.65), b * random(0.55, 0.7), random(60, 95));
+          buffer.fill(
+            r * random(0.65, 0.7),
+            g * random(0.6, 0.65),
+            b * random(0.55, 0.7),
+            random(60, 95)
+          );
           buffer.rect(x, y, gridSize, gridSize);
         }
       }
     }
 
+    buffer.push();
+    buffer.noStroke();
+    buffer.fill(25, 220);
+    buffer.rect(155, 299, 170, 17);
+    buffer.fill("#f7e9dc");
+    buffer.textAlign(CENTER, CENTER);
+    buffer.textSize(8);
+    buffer.text("CLICK TO RETURN", 240, 307);
+    buffer.pop();
+
     return buffer;
   }
 
-  return { setup, start, stop, isActive, recordAction, draw };
+  return {
+    setup,
+    start,
+    stop,
+    isActive,
+    isLaptopOffline,
+    drawPartialGlitch,
+    updateWindowHover,
+    recordAction,
+    draw
+  };
 })();
