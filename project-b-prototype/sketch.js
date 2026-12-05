@@ -548,14 +548,11 @@ function getRoomMousePosition() {
   }
 }
 
-
-
-
 function drawLaptopStatus() {
-  room.push();
   if (laptopOn === false) {
     return;
   }
+  room.push();
   room.noStroke();
   room.fill("#a8c98b");
   room.rect(226, 139, 3, 3);
@@ -563,8 +560,6 @@ function drawLaptopStatus() {
   room.rect(162, 84, 63, 47);
   room.pop();
 }
-
-
 
 function drawLaptopDetail() {
   room.push();
@@ -716,7 +711,6 @@ function mousePressed() {
 
 
 
-
 function doubleClicked() {
   if (memoryActive || laptopDetail) {
     return;
@@ -734,6 +728,7 @@ function doubleClicked() {
 
 
 // memory stage //
+// Memory state. These variables are shared by the functions below.
 let memoryBuffer;
 let memoryActive = false;
 let memoryStartFrame = 0;
@@ -754,9 +749,6 @@ let cupShards = [];
 let lastBandCycle = "";
 let bandHeights = [];
 let memoryActionOrder = [];
-
-
-
 
 function setupMemory() {
   memoryBuffer = createGraphics(W, H);
@@ -790,7 +782,6 @@ function startMemory() {
 }
 
 
-
 function isLampLit(normalState) {
   if (memoryActive === false) {
     return normalState;
@@ -819,26 +810,32 @@ function isLampLit(normalState) {
   return false;
 }
 
-
-
-
 function getMemoryStage() {
   let timeInMemory = frameCount - memoryStartFrame;
-  if (timeInMemory < 360) return 0;
-  if (timeInMemory < 600) return 1;
-  if (timeInMemory < 840) return 2;
+  if (timeInMemory < 360) {
+    return 0;
+  }
+  if (timeInMemory < 600) {
+    return 1;
+  }
+  if (timeInMemory < 840) {
+    return 2;
+  }
   return 3;
 }
 
 
-
 function rememberMemoryAction(action) {
-  if (memoryActionOrder.includes(action) === false) {
+  let actionWasRemembered = false;
+  for (let i = 0; i < memoryActionOrder.length; i++) {
+    if (memoryActionOrder[i] === action) {
+      actionWasRemembered = true;
+    }
+  }
+  if (actionWasRemembered === false) {
     memoryActionOrder.push(action);
   }
 }
-
-
 
 function getGlitchDirection() {
   if (memoryActionOrder[0] === "laptop") {
@@ -846,9 +843,6 @@ function getGlitchDirection() {
   }
   return 1;
 }
-
-
-
 
 function updateWindowHover(isHovered) {
   if (isHovered === true && windowWasHovered === false) {
@@ -921,7 +915,6 @@ function recordMemoryAction(action) {
 }
 
 
-
 function drawRottenBanana(target, amount) {
   let x = 250;
   let y = 145;
@@ -972,8 +965,6 @@ function drawRottenBanana(target, amount) {
 
 
 
-
-
 function makeCupShards() {
   return [
     { x: 88, y: 123, vx: -0.8, vy: -2.6, angle: 0, spin: -0.12, color: "#f3e2cf", points: [[0, 0], [11, 1], [6, 8]] },
@@ -986,8 +977,6 @@ function makeCupShards() {
   ];
 }
 
-
-
 function eraseCupFromSource(source) {
   source.noStroke();
   source.fill("#d9aaa1");
@@ -996,10 +985,9 @@ function eraseCupFromSource(source) {
   source.rect(86, 145, 43, 5);
 }
 
-
-
 function drawCupShards(target) {
-  for (let shard of cupShards) {
+  for (let i = 0; i < cupShards.length; i++) {
+    let shard = cupShards[i];
     shard.vy += 0.12;
     shard.x += shard.vx;
     shard.y += shard.vy;
@@ -1018,16 +1006,14 @@ function drawCupShards(target) {
     target.noStroke();
     target.fill(shard.color);
     target.beginShape();
-    for (let point of shard.points) {
+    for (let j = 0; j < shard.points.length; j++) {
+      let point = shard.points[j];
       target.vertex(point[0], point[1]);
     }
     target.endShape(CLOSE);
     target.pop();
   }
 }
-
-
-
 
 function drawPixelatedRegion(source, x, y, regionW, regionH, gridSize) {
   memoryBuffer.noStroke();
@@ -1040,7 +1026,6 @@ function drawPixelatedRegion(source, x, y, regionW, regionH, gridSize) {
     }
   }
 }
-
 
 
 
@@ -1113,7 +1098,6 @@ function drawMemoryFeedback(stage) {
 
 
 
-
 function drawMemory(source) {
   let timeInMemory = frameCount - memoryStartFrame;
   let stage = getMemoryStage();
@@ -1175,7 +1159,6 @@ function drawMemory(source) {
 
 
 
-
 function drawMemoryGlitch(source, displayX, displayY, displayW, displayH) {
   let stage = getMemoryStage();
   let interactionCount = memoryDogInteractions + memoryLaptopInteractions + memoryWindowInteractions;
@@ -1208,9 +1191,12 @@ function drawMemoryGlitch(source, displayX, displayY, displayW, displayH) {
     bandHeights = [];
     for (let i = 0; i < bandCount; i++) {
       let isWide = random() < 0.35;
-      let bandHeight = isWide
-        ? random(8, 14 + stage * 3)
-        : random(2, 6 + stage);
+      let bandHeight;
+      if (isWide === true) {
+        bandHeight = random(8, 14 + stage * 3);
+      } else {
+        bandHeight = random(2, 6 + stage);
+      }
       bandHeights.push(floor(bandHeight));
     }
   }
