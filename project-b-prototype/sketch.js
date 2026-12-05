@@ -26,7 +26,7 @@ function setup() {
   noSmooth();
   room = createGraphics(W, H);
   room.noSmooth();
-  memoryScene.setup();
+  setupMemory();
 }
 
 
@@ -48,11 +48,12 @@ function draw() {
   let displayH = height * sceneZoom;
   let displayX = (width - displayW) / 2;
   let displayY = (height - displayH) / 2;
-  let sceneToShow = memoryScene.isActive() ? memoryScene.draw(room) : room;
-  image(sceneToShow, displayX, displayY, displayW, displayH);
-
-  if (memoryScene.isActive()) {
-    memoryScene.drawPartialGlitch(sceneToShow, displayX, displayY, displayW, displayH);
+  if (memoryActive) {
+    let memoryImage = drawMemory(room);
+    image(memoryImage, displayX, displayY, displayW, displayH);
+    drawMemoryGlitch(memoryImage, displayX, displayY, displayW, displayH);
+  } else {
+    image(room, displayX, displayY, displayW, displayH);
   }
 }
 
@@ -100,7 +101,10 @@ function drawWindow() {
 
 
 function drawWindowState() {
-  let target = windowOpen ? 1 : 0;
+  let target = 0;
+  if (windowOpen === true) {
+    target = 1;
+  }
   windowProgress = lerp(windowProgress, target, 0.06);
   if (windowProgress > 0.01) {
     room.push();
@@ -174,7 +178,7 @@ function drawDeskObjects() {
 
 
 function drawLamp(x, y) {
-  let lightIsOn = memoryScene.isLampLit(lampOn);
+  let lightIsOn = isLampLit(lampOn);
   room.fill("#946b55");
   room.rect(x + 13, y - 10, 8, 10);
   room.rect(x + 7, y - 1, 20, 3);
@@ -248,7 +252,10 @@ function drawLaptop(x, y) {
 function drawBanana(x, y) {
   room.push();
   room.translate(x + 17, y - 7);
-  let tilt = bananaHovered ? sin(frameCount * 0.16) * 0.16 : 0;
+  let tilt = 0;
+  if (bananaHovered === true) {
+    tilt = sin(frameCount * 0.16) * 0.16;
+  }
   room.rotate(tilt);
   room.translate(-(x + 17), -(y - 7));
 
@@ -278,28 +285,56 @@ function drawDog() {
   let sleeping = dogState === "sleeping";
   let curious = dogState === "curious";
   let bananaLook = dogState === "banana";
-  let breathSpeed = sleeping ? 0.025 : 0.045;
-  let breathAmount = sleeping ? 0.7 : 1.0;
+  let breathSpeed = 0.045;
+  let breathAmount = 1.0;
+  if (sleeping === true) {
+    breathSpeed = 0.025;
+    breathAmount = 0.7;
+  }
   let breathing = sin(frameCount * breathSpeed) * breathAmount;
-  let tailAmplitude = sleeping ? 0.025 :
-    curious ? 0.36 :
-      bananaLook ? 0.18 : 0.10;
+  let tailAmplitude = 0.10;
+  if (sleeping === true) {
+    tailAmplitude = 0.025;
+  } else if (curious === true) {
+    tailAmplitude = 0.36;
+  } else if (bananaLook === true) {
+    tailAmplitude = 0.18;
+  }
   let tailWag = sin(frameCount * 0.12) * tailAmplitude;
-  let earAmplitude = sleeping ? 0.3 :
-    curious ? 2.2 : 1.0;
+  let earAmplitude = 1.0;
+  if (sleeping === true) {
+    earAmplitude = 0.3;
+  } else if (curious === true) {
+    earAmplitude = 2.2;
+  }
   let earMove = sin(frameCount * 0.045) * earAmplitude;
-  let headLift = sleeping ? 2 :
-    curious ? -5 :
-      bananaLook ? -2 : 0;
-  let headTilt = sleeping ? 0.04 :
-    curious ? -0.10 :
-      bananaLook ? -0.13 : 0;
+  let headLift = 0;
+  if (sleeping === true) {
+    headLift = 2;
+  } else if (curious === true) {
+    headLift = -5;
+  } else if (bananaLook === true) {
+    headLift = -2;
+  }
+  let headTilt = 0;
+  if (sleeping === true) {
+    headTilt = 0.04;
+  } else if (curious === true) {
+    headTilt = -0.10;
+  } else if (bananaLook === true) {
+    headTilt = -0.13;
+  }
   let blinking = updateDogBlink();
   let eyesClosed = sleeping || blinking;
-  let gazeX = bananaLook ? -2 :
-    curious ? -1 : 0;
-  let gazeY = bananaLook ? -3 :
-    curious ? -2 : 0;
+  let gazeX = 0;
+  let gazeY = 0;
+  if (bananaLook === true) {
+    gazeX = -2;
+    gazeY = -3;
+  } else if (curious === true) {
+    gazeX = -1;
+    gazeY = -2;
+  }
   room.push();
   room.translate(315, 258 + breathing);
   room.noStroke();
@@ -477,15 +512,15 @@ function drawDogFeedback() {
 function mouseMoved() {
   let pos = getRoomMousePosition();
   let overWindow = pos.x > 320 && pos.x < 452 && pos.y > 24 && pos.y < 165;
-  memoryScene.updateWindowHover(overWindow);
-  if (memoryScene.isActive() || laptopDetail) {
+  updateWindowHover(overWindow);
+  if (memoryActive || laptopDetail) {
     bananaHovered = false;
     cupWasHovered = false;
     return;
   }
   bananaHovered = pos.x > 245 && pos.x < 290 && pos.y > 125 && pos.y < 153;
   let overCup = pos.x > 84 && pos.x < 126 && pos.y > 118 && pos.y < 151;
-  if (overCup && !cupWasHovered) {
+  if (overCup === true && cupWasHovered === false) {
     cupBounceStart = frameCount;
   }
   cupWasHovered = overCup;
@@ -494,7 +529,7 @@ function mouseMoved() {
 
 
 function mouseOut() {
-  memoryScene.updateWindowHover(false);
+  updateWindowHover(false);
   bananaHovered = false;
   cupWasHovered = false;
 }
@@ -513,9 +548,12 @@ function getRoomMousePosition() {
   }
 }
 
+
+
+
 function drawLaptopStatus() {
   room.push();
-  if (!laptopOn) {
+  if (laptopOn === false) {
     return;
   }
   room.noStroke();
@@ -525,6 +563,8 @@ function drawLaptopStatus() {
   room.rect(162, 84, 63, 47);
   room.pop();
 }
+
+
 
 function drawLaptopDetail() {
   room.push();
@@ -617,15 +657,15 @@ function mousePressed() {
   let x = pos.x;
   let y = pos.y;
 
-  if (memoryScene.isActive()) {
+  if (memoryActive) {
     if (x > 250 && x < 370 && y > 205 && y < 300) {
-      memoryScene.recordAction("dog");
+      recordMemoryAction("dog");
     } else if (x > 245 && x < 290 && y > 125 && y < 153) {
-      memoryScene.recordAction("banana");
+      recordMemoryAction("banana");
     } else if (x > 84 && x < 126 && y > 118 && y < 151) {
-      memoryScene.recordAction("cup");
+      recordMemoryAction("cup");
     } else if (x > 155 && x < 232 && y > 77 && y < 139) {
-      memoryScene.recordAction("laptop");
+      recordMemoryAction("laptop");
     }
     return;
   }
@@ -633,7 +673,7 @@ function mousePressed() {
   if (laptopDetail) {
     if (x > 155 && x < 325 && y > 296 && y < 320) {
       laptopDetail = false;
-      memoryScene.start();
+      startMemory();
     } else {
       laptopDetail = false;
     }
@@ -641,13 +681,17 @@ function mousePressed() {
   }
 
   if (x > 38 && x < 82 && y > 91 && y < 147) {
-    lampOn = !lampOn;
+    if (lampOn === true) {
+      lampOn = false;
+    } else {
+      lampOn = true;
+    }
     return;
   }
 
   if (x > 250 && x < 370 && y > 205 && y < 300) {
     dogPetUntil = frameCount + 90;
-    memoryScene.recordAction("dog");
+    recordMemoryAction("dog");
     let dogResponse = "❤️";
     let heartCount = floor(random(1, 4));
     for (let i = 0; i < heartCount; i++) {
@@ -666,14 +710,15 @@ function mousePressed() {
 
   if (x > 155 && x < 232 && y > 77 && y < 139) {
     laptopOn = true;
-    memoryScene.recordAction("laptop");
+    recordMemoryAction("laptop");
   }
 }
 
 
 
+
 function doubleClicked() {
-  if (memoryScene.isActive() || laptopDetail) {
+  if (memoryActive || laptopDetail) {
     return;
   }
 
@@ -681,7 +726,7 @@ function doubleClicked() {
   if (pos.x > 155 && pos.x < 232 && pos.y > 77 && pos.y < 139) {
     laptopOn = true;
     laptopDetail = true;
-    memoryScene.recordAction("laptop");
+    recordMemoryAction("laptop");
   }
 }
 
@@ -689,459 +734,510 @@ function doubleClicked() {
 
 
 // memory stage //
-const memoryScene = (() => {
-  let buffer;
-  let active = false;
-  let startFrame = 0;
-  let dogInteractions = 0;
-  let laptopInteractions = 0;
-  let windowInteractions = 0;
-  let windowWasHovered = false;
-  let questionUntil = 0;
-  let laptopOffline = false;
-  let windowBlockedUntil = 0;
-  let memoryDogInteractions = 0;
-  let memoryLaptopInteractions = 0;
-  let memoryWindowInteractions = 0;
-  let memoryBananaInteractions = 0;
-  let bananaRotStart = -1;
-  let cupBroken = false;
-  let cupShards = [];
-  let lastBandCycle = "";
-  let bandHeights = [];
-  let memoryActionOrder = [];
+let memoryBuffer;
+let memoryActive = false;
+let memoryStartFrame = 0;
+let dogInteractions = 0;
+let laptopInteractions = 0;
+let windowInteractions = 0;
+let windowWasHovered = false;
+let questionUntil = 0;
+let laptopOffline = false;
+let windowBlockedUntil = 0;
+let memoryDogInteractions = 0;
+let memoryLaptopInteractions = 0;
+let memoryWindowInteractions = 0;
+let memoryBananaInteractions = 0;
+let bananaRotStart = -1;
+let cupBroken = false;
+let cupShards = [];
+let lastBandCycle = "";
+let bandHeights = [];
+let memoryActionOrder = [];
 
-  function setup() {
-    buffer = createGraphics(W, H);
-    buffer.noSmooth();
-    buffer.background("#241e2b");
+
+
+
+function setupMemory() {
+  memoryBuffer = createGraphics(W, H);
+  memoryBuffer.noSmooth();
+  memoryBuffer.background("#241e2b");
+}
+
+
+function startMemory() {
+  memoryActive = true;
+  memoryStartFrame = frameCount;
+  windowOpen = false;
+  questionUntil = 0;
+  laptopOffline = false;
+  windowBlockedUntil = 0;
+  memoryDogInteractions = 0;
+  memoryLaptopInteractions = 0;
+  memoryWindowInteractions = 0;
+  memoryBananaInteractions = 0;
+  bananaRotStart = -1;
+  cupBroken = false;
+  cupShards = [];
+  lastBandCycle = "";
+  bandHeights = [];
+  memoryActionOrder = [];
+  windowWasHovered = false;
+  bananaHovered = false;
+  cupWasHovered = false;
+  cupBounceStart = -1;
+  memoryBuffer.background("#241e2b");
+}
+
+
+
+function isLampLit(normalState) {
+  if (memoryActive === false) {
+    return normalState;
   }
 
+  let stage = getMemoryStage();
+  let interval = 18;
+  if (stage === 0) {
+    interval = 72;
+  } else if (stage === 1) {
+    interval = 48;
+  } else if (stage === 2) {
+    interval = 30;
+  }
+  let phase = (frameCount - memoryStartFrame) % interval;
+  let isFlicker = phase < 2 || (stage > 0 && phase >= 5 && phase < 7);
+  if (normalState === true) {
+    if (isFlicker === true) {
+      return false;
+    }
+    return true;
+  }
+  if (isFlicker === true) {
+    return true;
+  }
+  return false;
+}
 
-  function start() {
-    active = true;
-    startFrame = frameCount;
+
+
+
+function getMemoryStage() {
+  let timeInMemory = frameCount - memoryStartFrame;
+  if (timeInMemory < 360) return 0;
+  if (timeInMemory < 600) return 1;
+  if (timeInMemory < 840) return 2;
+  return 3;
+}
+
+
+
+function rememberMemoryAction(action) {
+  if (memoryActionOrder.includes(action) === false) {
+    memoryActionOrder.push(action);
+  }
+}
+
+
+
+function getGlitchDirection() {
+  if (memoryActionOrder[0] === "laptop") {
+    return -1;
+  }
+  return 1;
+}
+
+
+
+
+function updateWindowHover(isHovered) {
+  if (isHovered === true && windowWasHovered === false) {
+    windowInteractions++;
+    if (memoryActive) {
+      memoryWindowInteractions++;
+      rememberMemoryAction("window");
+      windowBlockedUntil = frameCount + 120;
+    }
+  }
+
+  if (memoryActive) {
     windowOpen = false;
-    questionUntil = 0;
-    laptopOffline = false;
-    windowBlockedUntil = 0;
-    memoryDogInteractions = 0;
-    memoryLaptopInteractions = 0;
-    memoryWindowInteractions = 0;
-    memoryBananaInteractions = 0;
-    bananaRotStart = -1;
-    cupBroken = false;
-    cupShards = [];
-    lastBandCycle = "";
-    bandHeights = [];
-    memoryActionOrder = [];
-    windowWasHovered = false;
-    bananaHovered = false;
-    cupWasHovered = false;
-    cupBounceStart = -1;
-    buffer.background("#241e2b");
+  } else {
+    windowOpen = isHovered;
   }
+  windowWasHovered = isHovered;
+}
 
-
-  function isActive() {
-    return active;
-  }
-
-  function isLampLit(normalState) {
-    if (!active) {
-      return normalState;
+function recordMemoryAction(action) {
+  if (action === "dog") {
+    dogInteractions++;
+    if (memoryActive) {
+      memoryDogInteractions++;
+      questionUntil = frameCount + 150;
     }
-
-    let stage = getStage();
-    let interval = stage === 0 ? 72 : stage === 1 ? 48 : stage === 2 ? 30 : 18;
-    let phase = (frameCount - startFrame) % interval;
-    let isFlicker = phase < 2 || (stage > 0 && phase >= 5 && phase < 7);
-    return normalState ? !isFlicker : isFlicker;
+    return dogInteractions;
   }
 
-  function getStage() {
-    let timeInMemory = frameCount - startFrame;
-    if (timeInMemory < 360) return 0;
-    if (timeInMemory < 600) return 1;
-    if (timeInMemory < 840) return 2;
-    return 3;
-  }
-
-
-  function rememberMemoryAction(action) {
-    if (!memoryActionOrder.includes(action)) {
-      memoryActionOrder.push(action);
+  if (action === "laptop") {
+    laptopInteractions++;
+    if (memoryActive) {
+      memoryLaptopInteractions++;
+      rememberMemoryAction("laptop");
+      laptopOffline = true;
     }
+    return laptopInteractions;
   }
 
-  function getGlitchDirection() {
-    if (memoryActionOrder[0] === "laptop") {
-      return -1;
+  if (action === "window") {
+    windowInteractions++;
+    if (memoryActive) {
+      windowBlockedUntil = frameCount + 120;
     }
-    return 1;
+    return windowInteractions;
   }
 
-  function updateWindowHover(isHovered) {
-    if (isHovered && !windowWasHovered) {
-      windowInteractions++;
-      if (active) {
-        memoryWindowInteractions++;
-        rememberMemoryAction("window");
-        windowBlockedUntil = frameCount + 120;
+  if (action === "banana") {
+    if (memoryActive) {
+      memoryBananaInteractions++;
+      if (bananaRotStart < 0) {
+        bananaRotStart = frameCount;
       }
     }
-
-    if (active) {
-      windowOpen = false;
-    } else {
-      windowOpen = isHovered;
-    }
-    windowWasHovered = isHovered;
+    return memoryBananaInteractions;
   }
 
-  function recordAction(action) {
-    if (action === "dog") {
-      dogInteractions++;
-      if (active) {
-        memoryDogInteractions++;
-        questionUntil = frameCount + 150;
-      }
-      return dogInteractions;
+  if (action === "cup") {
+    if (memoryActive === true && cupBroken === false) {
+      cupBroken = true;
+      cupShards = makeCupShards();
     }
-
-    if (action === "laptop") {
-      laptopInteractions++;
-      if (active) {
-        memoryLaptopInteractions++;
-        rememberMemoryAction("laptop");
-        laptopOffline = true;
-      }
-      return laptopInteractions;
+    if (cupBroken === true) {
+      return 1;
     }
-
-    if (action === "window") {
-      windowInteractions++;
-      if (active) {
-        windowBlockedUntil = frameCount + 120;
-      }
-      return windowInteractions;
-    }
-
-    if (action === "banana") {
-      if (active) {
-        memoryBananaInteractions++;
-        if (bananaRotStart < 0) {
-          bananaRotStart = frameCount;
-        }
-      }
-      return memoryBananaInteractions;
-    }
-
-    if (action === "cup") {
-      if (active && !cupBroken) {
-        cupBroken = true;
-        cupShards = makeCupShards();
-      }
-      return cupBroken ? 1 : 0;
-    }
-
     return 0;
   }
 
+  return 0;
+}
 
-  function drawRottenBanana(target, amount) {
-    let x = 250;
-    let y = 145;
-    let peelColor;
 
-    if (amount < 0.45) {
-      peelColor = lerpColor(color("#f0cf53"), color("#9f9a4a"), amount / 0.45);
-    } else {
-      peelColor = lerpColor(color("#9f9a4a"), color("#604337"), (amount - 0.45) / 0.55);
+
+function drawRottenBanana(target, amount) {
+  let x = 250;
+  let y = 145;
+  let peelColor;
+
+  if (amount < 0.45) {
+    peelColor = lerpColor(color("#f0cf53"), color("#9f9a4a"), amount / 0.45);
+  } else {
+    peelColor = lerpColor(color("#9f9a4a"), color("#604337"), (amount - 0.45) / 0.55);
+  }
+
+  target.push();
+  target.noStroke();
+  target.fill(peelColor);
+  target.beginShape();
+  target.vertex(x, y - 4);
+  target.vertex(x + 8, y - 12);
+  target.vertex(x + 20, y - 15);
+  target.vertex(x + 31, y - 11);
+  target.vertex(x + 34, y - 5);
+  target.vertex(x + 25, y - 7);
+  target.vertex(x + 16, y - 6);
+  target.vertex(x + 7, y + 1);
+  target.endShape(CLOSE);
+
+  let highlight = lerpColor(color("#ffe68a"), peelColor, amount * 0.7);
+  target.fill(highlight);
+  target.rect(x + 10, y - 10, 12, 3);
+
+  let spots = [
+    [8, -8, 3, 2],
+    [15, -12, 3, 2],
+    [22, -9, 3, 2],
+    [18, -5, 4, 2],
+    [27, -6, 3, 2]
+  ];
+  let spotCount = floor(amount * spots.length);
+  target.fill(65, 46, 34, 210);
+  for (let i = 0; i < spotCount; i++) {
+    let spot = spots[i];
+    target.rect(x + spot[0], y + spot[1], spot[2], spot[3]);
+  }
+
+  target.fill(lerpColor(color("#70513c"), color("#332826"), amount));
+  target.rect(x + 1, y - 5, 4, 4);
+  target.pop();
+}
+
+
+
+
+
+function makeCupShards() {
+  return [
+    { x: 88, y: 123, vx: -0.8, vy: -2.6, angle: 0, spin: -0.12, color: "#f3e2cf", points: [[0, 0], [11, 1], [6, 8]] },
+    { x: 98, y: 121, vx: 0.1, vy: -3.1, angle: 0, spin: 0.09, color: "#d3aa94", points: [[0, 1], [10, 0], [8, 7]] },
+    { x: 107, y: 124, vx: 1.1, vy: -2.4, angle: 0, spin: 0.16, color: "#f3e2cf", points: [[0, 0], [9, 2], [7, 8]] },
+    { x: 89, y: 132, vx: -1.5, vy: -1.4, angle: 0, spin: -0.18, color: "#d3aa94", points: [[1, 0], [9, 1], [5, 8]] },
+    { x: 99, y: 132, vx: 0.2, vy: -1.8, angle: 0, spin: 0.13, color: "#f3e2cf", points: [[0, 0], [10, 2], [6, 8]] },
+    { x: 108, y: 134, vx: 1.3, vy: -1.0, angle: 0, spin: 0.2, color: "#f3e2cf", points: [[0, 0], [8, 1], [6, 7]] },
+    { x: 116, y: 128, vx: 1.8, vy: -1.8, angle: 0, spin: 0.16, color: "#f3e2cf", points: [[0, 0], [5, 1], [7, 5], [3, 8]] }
+  ];
+}
+
+
+
+function eraseCupFromSource(source) {
+  source.noStroke();
+  source.fill("#d9aaa1");
+  source.rect(86, 120, 43, 25);
+  source.fill("#e2aa73");
+  source.rect(86, 145, 43, 5);
+}
+
+
+
+function drawCupShards(target) {
+  for (let shard of cupShards) {
+    shard.vy += 0.12;
+    shard.x += shard.vx;
+    shard.y += shard.vy;
+    shard.angle += shard.spin;
+
+    if (shard.y > 150) {
+      shard.y = 150;
+      shard.vy = 0;
+      shard.vx *= 0.88;
+      shard.spin *= 0.8;
     }
 
     target.push();
+    target.translate(shard.x, shard.y);
+    target.rotate(shard.angle);
     target.noStroke();
-    target.fill(peelColor);
+    target.fill(shard.color);
     target.beginShape();
-    target.vertex(x, y - 4);
-    target.vertex(x + 8, y - 12);
-    target.vertex(x + 20, y - 15);
-    target.vertex(x + 31, y - 11);
-    target.vertex(x + 34, y - 5);
-    target.vertex(x + 25, y - 7);
-    target.vertex(x + 16, y - 6);
-    target.vertex(x + 7, y + 1);
-    target.endShape(CLOSE);
-
-    let highlight = lerpColor(color("#ffe68a"), peelColor, amount * 0.7);
-    target.fill(highlight);
-    target.rect(x + 10, y - 10, 12, 3);
-
-    let spots = [
-      [8, -8, 3, 2],
-      [15, -12, 3, 2],
-      [22, -9, 3, 2],
-      [18, -5, 4, 2],
-      [27, -6, 3, 2]
-    ];
-    let spotCount = floor(amount * spots.length);
-    target.fill(65, 46, 34, 210);
-    for (let i = 0; i < spotCount; i++) {
-      let spot = spots[i];
-      target.rect(x + spot[0], y + spot[1], spot[2], spot[3]);
+    for (let point of shard.points) {
+      target.vertex(point[0], point[1]);
     }
-
-    target.fill(lerpColor(color("#70513c"), color("#332826"), amount));
-    target.rect(x + 1, y - 5, 4, 4);
+    target.endShape(CLOSE);
     target.pop();
   }
+}
 
 
 
-  function makeCupShards() {
-    return [
-      { x: 88, y: 123, vx: -0.8, vy: -2.6, angle: 0, spin: -0.12, color: "#f3e2cf", points: [[0, 0], [11, 1], [6, 8]] },
-      { x: 98, y: 121, vx: 0.1, vy: -3.1, angle: 0, spin: 0.09, color: "#d3aa94", points: [[0, 1], [10, 0], [8, 7]] },
-      { x: 107, y: 124, vx: 1.1, vy: -2.4, angle: 0, spin: 0.16, color: "#f3e2cf", points: [[0, 0], [9, 2], [7, 8]] },
-      { x: 89, y: 132, vx: -1.5, vy: -1.4, angle: 0, spin: -0.18, color: "#d3aa94", points: [[1, 0], [9, 1], [5, 8]] },
-      { x: 99, y: 132, vx: 0.2, vy: -1.8, angle: 0, spin: 0.13, color: "#f3e2cf", points: [[0, 0], [10, 2], [6, 8]] },
-      { x: 108, y: 134, vx: 1.3, vy: -1.0, angle: 0, spin: 0.2, color: "#f3e2cf", points: [[0, 0], [8, 1], [6, 7]] },
-      { x: 116, y: 128, vx: 1.8, vy: -1.8, angle: 0, spin: 0.16, color: "#f3e2cf", points: [[0, 0], [5, 1], [7, 5], [3, 8]] }
-    ];
-  }
 
-  function eraseCupFromSource(source) {
-    source.noStroke();
-    source.fill("#d9aaa1");
-    source.rect(86, 120, 43, 25);
-    source.fill("#e2aa73");
-    source.rect(86, 145, 43, 5);
-  }
-
-  function drawCupShards(target) {
-    for (let shard of cupShards) {
-      shard.vy += 0.12;
-      shard.x += shard.vx;
-      shard.y += shard.vy;
-      shard.angle += shard.spin;
-
-      if (shard.y > 150) {
-        shard.y = 150;
-        shard.vy = 0;
-        shard.vx *= 0.88;
-        shard.spin *= 0.8;
-      }
-
-      target.push();
-      target.translate(shard.x, shard.y);
-      target.rotate(shard.angle);
-      target.noStroke();
-      target.fill(shard.color);
-      target.beginShape();
-      for (let point of shard.points) {
-        target.vertex(point[0], point[1]);
-      }
-      target.endShape(CLOSE);
-      target.pop();
+function drawPixelatedRegion(source, x, y, regionW, regionH, gridSize) {
+  memoryBuffer.noStroke();
+  for (let py = y; py < y + regionH; py += gridSize) {
+    for (let px = x; px < x + regionW; px += gridSize) {
+      let sampleX = min(px + floor(gridSize / 2), W - 1);
+      let sampleY = min(py + floor(gridSize / 2), H - 1);
+      memoryBuffer.fill(source.get(sampleX, sampleY));
+      memoryBuffer.rect(px, py, gridSize, gridSize);
     }
   }
+}
 
-  function drawPixelatedRegion(source, x, y, regionW, regionH, gridSize) {
-    buffer.noStroke();
-    for (let py = y; py < y + regionH; py += gridSize) {
-      for (let px = x; px < x + regionW; px += gridSize) {
-        let sampleX = min(px + floor(gridSize / 2), W - 1);
-        let sampleY = min(py + floor(gridSize / 2), H - 1);
-        buffer.fill(source.get(sampleX, sampleY));
-        buffer.rect(px, py, gridSize, gridSize);
-      }
-    }
+
+
+
+function drawMemoryFeedback(stage) {
+  if (cupBroken === false) {
+    memoryBuffer.push();
+    memoryBuffer.noStroke();
+    memoryBuffer.fill("#615652");
+    memoryBuffer.textAlign(CENTER, CENTER);
+    memoryBuffer.textSize(6);
+    memoryBuffer.text("CLICK CUP", 102, 160);
+    memoryBuffer.pop();
   }
 
-
-
-  function drawMemoryFeedback(stage) {
-    if (!cupBroken) {
-      buffer.push();
-      buffer.noStroke();
-      buffer.fill("#615652");
-      buffer.textAlign(CENTER, CENTER);
-      buffer.textSize(6);
-      buffer.text("CLICK CUP", 102, 160);
-      buffer.pop();
-    }
-
-    if (bananaRotStart < 0) {
-      buffer.push();
-      buffer.noStroke();
-      buffer.fill("#615652");
-      buffer.textAlign(CENTER, CENTER);
-      buffer.textSize(6);
-      buffer.text("CLICK BANANA", 267, 120);
-      buffer.pop();
-    }
-
-    if (frameCount < questionUntil) {
-      buffer.push();
-      buffer.noStroke();
-      buffer.fill("#615652");
-      buffer.textAlign(CENTER, CENTER);
-      buffer.textSize(14);
-      let jitter = stage > 0 && frameCount % 18 < 3 ? random(-3, 3) : 0;
-      buffer.text("?", 292 + jitter, 199);
-      buffer.text("?", 340 - jitter, 208);
-      buffer.pop();
-    }
-
-    if (laptopOffline) {
-      buffer.push();
-      buffer.noStroke();
-      buffer.fill("#241e2b");
-      buffer.rect(158, 81, 72, 50);
-      buffer.textAlign(CENTER, CENTER);
-      buffer.textFont("monospace");
-      buffer.fill("#df8191");
-      buffer.textSize(11);
-      let shift = stage > 0 && frameCount % 24 < 3 ? random(-3, 3) : 0;
-      buffer.text("404", 194 + shift, 101);
-      buffer.fill("#74b9c4");
-      buffer.textSize(5);
-      buffer.text("NO INTERNET", 194 - shift, 117);
-      buffer.pop();
-    }
-
-    if (frameCount < windowBlockedUntil) {
-      buffer.push();
-      buffer.noStroke();
-      buffer.fill("#615652");
-      buffer.textAlign(CENTER, CENTER);
-      buffer.textSize(7);
-      buffer.text("WINDOW LOCKED", 385, 174);
-      buffer.pop();
-    }
+  if (bananaRotStart < 0) {
+    memoryBuffer.push();
+    memoryBuffer.noStroke();
+    memoryBuffer.fill("#615652");
+    memoryBuffer.textAlign(CENTER, CENTER);
+    memoryBuffer.textSize(6);
+    memoryBuffer.text("CLICK BANANA", 267, 120);
+    memoryBuffer.pop();
   }
 
+  if (frameCount < questionUntil) {
+    memoryBuffer.push();
+    memoryBuffer.noStroke();
+    memoryBuffer.fill("#615652");
+    memoryBuffer.textAlign(CENTER, CENTER);
+    memoryBuffer.textSize(14);
+    let jitter = 0;
+    if (stage > 0 && frameCount % 18 < 3) {
+      jitter = random(-3, 3);
+    }
+    memoryBuffer.text("?", 292 + jitter, 199);
+    memoryBuffer.text("?", 340 - jitter, 208);
+    memoryBuffer.pop();
+  }
+
+  if (laptopOffline) {
+    memoryBuffer.push();
+    memoryBuffer.noStroke();
+    memoryBuffer.fill("#241e2b");
+    memoryBuffer.rect(158, 81, 72, 50);
+    memoryBuffer.textAlign(CENTER, CENTER);
+    memoryBuffer.textFont("monospace");
+    memoryBuffer.fill("#df8191");
+    memoryBuffer.textSize(11);
+    let shift = 0;
+    if (stage > 0 && frameCount % 24 < 3) {
+      shift = random(-3, 3);
+    }
+    memoryBuffer.text("404", 194 + shift, 101);
+    memoryBuffer.fill("#74b9c4");
+    memoryBuffer.textSize(5);
+    memoryBuffer.text("NO INTERNET", 194 - shift, 117);
+    memoryBuffer.pop();
+  }
+
+  if (frameCount < windowBlockedUntil) {
+    memoryBuffer.push();
+    memoryBuffer.noStroke();
+    memoryBuffer.fill("#615652");
+    memoryBuffer.textAlign(CENTER, CENTER);
+    memoryBuffer.textSize(7);
+    memoryBuffer.text("WINDOW LOCKED", 385, 174);
+    memoryBuffer.pop();
+  }
+}
 
 
-  function draw(source) {
-    let timeInMemory = frameCount - startFrame;
-    let stage = getStage();
 
-    if (bananaRotStart >= 0) {
-      let rotAmount = min((frameCount - bananaRotStart) / 600, 1);
-      drawRottenBanana(source, rotAmount);
+
+function drawMemory(source) {
+  let timeInMemory = frameCount - memoryStartFrame;
+  let stage = getMemoryStage();
+
+  if (bananaRotStart >= 0) {
+    let rotAmount = min((frameCount - bananaRotStart) / 600, 1);
+    drawRottenBanana(source, rotAmount);
+  }
+  if (cupBroken) {
+    eraseCupFromSource(source);
+    drawCupShards(source);
+  }
+
+  memoryBuffer.clear();
+  memoryBuffer.image(source, 0, 0);
+
+  if (memoryWindowInteractions > 0) {
+    let direction = getGlitchDirection();
+    let driftAmount = (stage + 1) * 1.5;
+    let driftX = sin(frameCount * 0.35) * driftAmount * direction;
+    memoryBuffer.push();
+    if (stage === 0) {
+      memoryBuffer.tint(255, 38);
+    } else {
+      memoryBuffer.tint(255, 58);
+    }
+    memoryBuffer.image(source, driftX, 0);
+    memoryBuffer.pop();
+  }
+
+  if (stage === 2) {
+    let localGrid = floor(map(min(timeInMemory - 600, 240), 0, 240, 5, 20));
+    if (memoryDogInteractions > 0) {
+      drawPixelatedRegion(source, 255, 205, 115, 100, localGrid);
+    }
+    if (memoryLaptopInteractions > 0) {
+      drawPixelatedRegion(source, 150, 75, 90, 75, localGrid);
+    }
+    if (memoryWindowInteractions > 0) {
+      drawPixelatedRegion(source, 315, 20, 145, 155, localGrid);
+    }
+    if (memoryBananaInteractions > 0) {
+      drawPixelatedRegion(source, 245, 125, 45, 25, localGrid);
     }
     if (cupBroken) {
-      eraseCupFromSource(source);
-      drawCupShards(source);
+      drawPixelatedRegion(source, 84, 118, 48, 42, localGrid);
     }
-
-    buffer.clear();
-    buffer.image(source, 0, 0);
-
-    if (memoryWindowInteractions > 0) {
-      let direction = getGlitchDirection();
-      let driftAmount = (stage + 1) * 1.5;
-      let driftX = sin(frameCount * 0.35) * driftAmount * direction;
-      buffer.push();
-      buffer.tint(255, stage === 0 ? 38 : 58);
-      buffer.image(source, driftX, 0);
-      buffer.pop();
-    }
-
-    if (stage === 2) {
-      let localGrid = floor(map(min(timeInMemory - 600, 240), 0, 240, 5, 20));
-      if (memoryDogInteractions > 0) {
-        drawPixelatedRegion(source, 255, 205, 115, 100, localGrid);
-      }
-      if (memoryLaptopInteractions > 0) {
-        drawPixelatedRegion(source, 150, 75, 90, 75, localGrid);
-      }
-      if (memoryWindowInteractions > 0) {
-        drawPixelatedRegion(source, 315, 20, 145, 155, localGrid);
-      }
-      if (memoryBananaInteractions > 0) {
-        drawPixelatedRegion(source, 245, 125, 45, 25, localGrid);
-      }
-      if (cupBroken) {
-        drawPixelatedRegion(source, 84, 118, 48, 42, localGrid);
-      }
-    }
-
-    if (stage === 3) {
-      let globalGrid = floor(map(min(timeInMemory - 840, 360), 0, 360, 8, 34));
-      drawPixelatedRegion(source, 0, 0, W, H, globalGrid);
-    }
-
-    drawMemoryFeedback(stage);
-
-    return buffer;
   }
 
+  if (stage === 3) {
+    let globalGrid = floor(map(min(timeInMemory - 840, 360), 0, 360, 8, 34));
+    drawPixelatedRegion(source, 0, 0, W, H, globalGrid);
+  }
+
+  drawMemoryFeedback(stage);
+
+  return memoryBuffer;
+}
 
 
-  function drawPartialGlitch(source, displayX, displayY, displayW, displayH) {
-    let stage = getStage();
-    let interactionCount = memoryDogInteractions + memoryLaptopInteractions + memoryWindowInteractions;
-    let baseInterval = stage === 0 ? 48 : stage === 1 ? 24 : stage === 2 ? 16 : 9;
-    let glitchInterval = max(7, baseInterval - memoryLaptopInteractions * 7 - memoryWindowInteractions * 3);
-    let flashLength = stage === 0 ? 2 : stage === 1 ? 4 : stage === 2 ? 5 : 6;
-    if (frameCount % glitchInterval >= flashLength) {
-      return;
-    }
 
-    let cycle = floor(frameCount / glitchInterval);
-    let bandCount = stage + 1;
-    let cycleKey = stage + "-" + glitchInterval + "-" + cycle;
-    if (cycleKey !== lastBandCycle) {
-      lastBandCycle = cycleKey;
-      bandHeights = [];
-      for (let i = 0; i < bandCount; i++) {
-        let isWide = random() < 0.35;
-        let bandHeight = isWide
-          ? random(8, 14 + stage * 3)
-          : random(2, 6 + stage);
-        bandHeights.push(floor(bandHeight));
-      }
-    }
 
-    let maxShift = min(2 + interactionCount * 2 + stage * 3, 22);
-    let scaleX = displayW / W;
-    let scaleY = displayH / H;
+function drawMemoryGlitch(source, displayX, displayY, displayW, displayH) {
+  let stage = getMemoryStage();
+  let interactionCount = memoryDogInteractions + memoryLaptopInteractions + memoryWindowInteractions;
+  let baseInterval = 9;
+  if (stage === 0) {
+    baseInterval = 48;
+  } else if (stage === 1) {
+    baseInterval = 24;
+  } else if (stage === 2) {
+    baseInterval = 16;
+  }
+  let glitchInterval = max(7, baseInterval - memoryLaptopInteractions * 7 - memoryWindowInteractions * 3);
+  let flashLength = 6;
+  if (stage === 0) {
+    flashLength = 2;
+  } else if (stage === 1) {
+    flashLength = 4;
+  } else if (stage === 2) {
+    flashLength = 5;
+  }
+  if (frameCount % glitchInterval >= flashLength) {
+    return;
+  }
 
-    push();
-    noStroke();
+  let cycle = floor(frameCount / glitchInterval);
+  let bandCount = stage + 1;
+  let cycleKey = stage + "-" + glitchInterval + "-" + cycle;
+  if (cycleKey !== lastBandCycle) {
+    lastBandCycle = cycleKey;
+    bandHeights = [];
     for (let i = 0; i < bandCount; i++) {
-      let bandY = floor(noise(cycle * 100 + i * 13 + 7) * H);
-      let bandHeight = bandHeights[i];
-      let shift = (floor(noise(cycle * 50 + i * 11 + 13) * maxShift * 2) - maxShift) * getGlitchDirection();
-
-      tint(255, 65, 90, 105);
-      image(source, displayX + shift * scaleX, displayY + bandY * scaleY,
-        displayW, bandHeight * scaleY, 0, bandY, W, bandHeight);
-      tint(60, 210, 255, 85);
-      image(source, displayX - shift * scaleX, displayY + bandY * scaleY,
-        displayW, bandHeight * scaleY, 0, bandY, W, bandHeight);
-
-      if (stage >= 1 && i === 0) {
-        tint(130, 80, 255, 55);
-        image(source, displayX + shift * 0.5 * scaleX, displayY + bandY * scaleY,
-          displayW, bandHeight * scaleY, 0, bandY, W, bandHeight);
-      }
+      let isWide = random() < 0.35;
+      let bandHeight = isWide
+        ? random(8, 14 + stage * 3)
+        : random(2, 6 + stage);
+      bandHeights.push(floor(bandHeight));
     }
-    pop();
   }
 
-  return {
-    setup,
-    start,
-    isActive,
-    getStage,
-    isLampLit,
-    updateWindowHover,
-    recordAction,
-    draw,
-    drawPartialGlitch
-  };
-})();
+  let maxShift = min(2 + interactionCount * 2 + stage * 3, 22);
+  let scaleX = displayW / W;
+  let scaleY = displayH / H;
+
+  push();
+  noStroke();
+  for (let i = 0; i < bandCount; i++) {
+    let bandY = floor(noise(cycle * 100 + i * 13 + 7) * H);
+    let bandHeight = bandHeights[i];
+    let shift = (floor(noise(cycle * 50 + i * 11 + 13) * maxShift * 2) - maxShift) * getGlitchDirection();
+
+    tint(255, 65, 90, 105);
+    image(source, displayX + shift * scaleX, displayY + bandY * scaleY,
+      displayW, bandHeight * scaleY, 0, bandY, W, bandHeight);
+    tint(60, 210, 255, 85);
+    image(source, displayX - shift * scaleX, displayY + bandY * scaleY,
+      displayW, bandHeight * scaleY, 0, bandY, W, bandHeight);
+
+    if (stage >= 1 && i === 0) {
+      tint(130, 80, 255, 55);
+      image(source, displayX + shift * 0.5 * scaleX, displayY + bandY * scaleY,
+        displayW, bandHeight * scaleY, 0, bandY, W, bandHeight);
+    }
+  }
+  pop();
+}
